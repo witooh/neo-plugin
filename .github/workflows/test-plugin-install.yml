@@ -26,6 +26,9 @@ jobs:
       - name: Validate Codex package
         run: node scripts/validate-codex-package.js
 
+      - name: Validate Antigravity package
+        run: node scripts/validate-antigravity-package.js
+
   validate:
     name: Validate plugin structure
     needs: [validate-skills]

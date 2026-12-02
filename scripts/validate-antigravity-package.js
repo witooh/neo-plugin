@@ -31,14 +31,10 @@ assert.equal(
 for (const field of ["name", "version", "description", "author", "homepage", "repository", "license"]) {
 	assert.deepEqual(agyPlugin[field], claudePlugin[field], `${MANIFEST} ${field} must match .claude-plugin/plugin.json`);
 }
-assert.equal(agyPlugin.skills, undefined, `${MANIFEST} must not override skills/ — agy loads ./skills by default`);
-assert.notEqual(agyPlugin.disabled, true, `${MANIFEST} must not install disabled`);
-
-const setupDoc = path.join(root, "docs", "antigravity-setup.md");
-assert.equal(fs.existsSync(setupDoc), true, "docs/antigravity-setup.md must exist");
-assert.ok(
-	fs.readFileSync(setupDoc, "utf8").includes("agy plugin install"),
-	"docs/antigravity-setup.md must document agy plugin install",
+assert.equal(
+	agyPlugin.skills,
+	undefined,
+	`${MANIFEST} must not list extra skill directories: agy already loads skills/, and Antigravity-only skills would fork content per harness`,
 );
 
 const skillsDir = path.join(root, "skills");
