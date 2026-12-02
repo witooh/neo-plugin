@@ -1,0 +1,105 @@
+{
+ "meta": {
+  "image": "postgres:17-alpine",
+  "migrations": 2,
+  "last": "000002"
+ },
+ "tables": {
+  "parcels": {
+   "cols": [
+    [
+     "parcel_id",
+     "uuid",
+     false,
+     ""
+    ],
+    [
+     "status",
+     "parcel_status",
+     false,
+     "'WAITING'"
+    ],
+    [
+     "weight_g",
+     "integer",
+     false,
+     ""
+    ],
+    [
+     "pickup_before",
+     "timestamptz",
+     false,
+     ""
+    ],
+    [
+     "created_at",
+     "timestamptz",
+     false,
+     "now()"
+    ]
+   ],
+   "pk": [
+    "parcel_id"
+   ],
+   "cons": [
+    "CHECK (weight_g > 0)",
+    "PRIMARY KEY (parcel_id)"
+   ],
+   "idx": [
+    "idx_parcels_pickup (pickup_before) WHERE status = 'WAITING'"
+   ],
+   "triggers": []
+  },
+  "parcel_events": {
+   "cols": [
+    [
+     "id",
+     "bigint",
+     false,
+     "nextval(parcel_events_id_seq)"
+    ],
+    [
+     "parcel_id",
+     "uuid",
+     false,
+     ""
+    ],
+    [
+     "status",
+     "parcel_status",
+     false,
+     ""
+    ],
+    [
+     "created_at",
+     "timestamptz",
+     false,
+     "now()"
+    ]
+   ],
+   "pk": [
+    "id"
+   ],
+   "cons": [
+    "PRIMARY KEY (id)"
+   ],
+   "idx": [],
+   "triggers": []
+  }
+ },
+ "fks": [
+  [
+   "parcel_events",
+   "parcel_id",
+   "parcels",
+   "parcel_id",
+   "CASCADE"
+  ]
+ ],
+ "enums": {
+  "parcel_status": [
+   "WAITING",
+   "RETURNED"
+  ]
+ }
+}

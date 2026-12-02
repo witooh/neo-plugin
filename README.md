@@ -2,9 +2,9 @@
 
 Org domain skills for AI coding agents (HTTP/API/e2e, Jira/GitLab, Go scaffold, SIT/UAT). No router, no bundled workflow.
 
-neo is a skill pack: 17 skills in `skills/`. The host agent loads matching skills; developers can also pick a skill themselves. Only the `neo` skill orchestrates work across repos; no other skill orchestrates ingest → spec → implement.
+neo is a skill pack: 18 skills in `skills/`. The host agent loads matching skills; developers can also pick a skill themselves. Only the `neo` skill orchestrates work across repos; no other skill orchestrates ingest → spec → implement.
 
-- **advice-mode** is user-invoked. The other 16 are model-invoked.
+- **advice-mode** is user-invoked. The other 17 are model-invoked.
 - **Your git stays yours.** Commit / push only when you ask, through `gitlab`, or when you confirm a card at the `neo` skill's Gate.
 
 ## Install
@@ -138,6 +138,12 @@ Run it from the folder that holds the repos, for example `/neo:neo GI-1234` in C
 | Skill                | Purpose                                                          |
 | -------------------- | ---------------------------------------------------------------- |
 | `bruno`              | Bruno collection at `bruno/`, generated from Go code; format and drift checks |
+
+**Understanding a service**
+
+| Skill         | Purpose                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `explain-neo` | One local interactive HTML page (Thai) explaining a Neo service from its code; needs `node` and `docker` |
 
 **Shaping a service**
 

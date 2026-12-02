@@ -1,0 +1,328 @@
+{
+ "service": "parcel-service",
+ "branch": "develop",
+ "commit": "0000000",
+ "lead": "รับฝากพัสดุและส่งมอบให้ผู้รับ เก็บพัสดุใน PostgreSQL แจ้งสถานะผ่าน Kafka และคืนพัสดุที่ไม่มีคนรับด้วย CronJob",
+ "arch": {
+  "intro": "<p>แผนภาพนี้มีเฉพาะระบบที่ parcel-service คุยด้วยจริง ตรวจจาก adapter ใน <code>cmd/api/main.go</code></p>",
+  "default": "api",
+  "nodes": [
+   {
+    "id": "app",
+    "col": "caller",
+    "t": "Mobile app",
+    "s": "ผู้ใช้นอก cluster",
+    "b": "<p>เรียกผ่าน Kong เท่านั้น</p>",
+    "f": [
+     "docs/README.md"
+    ]
+   },
+   {
+    "id": "k8s",
+    "col": "caller",
+    "t": "Kubernetes",
+    "s": "CronJob ทุกวัน",
+    "b": "<p>สั่งรัน <code>cmd/expire</code></p>",
+    "f": [
+     "cmd/expire/main.go"
+    ]
+   },
+   {
+    "id": "kong",
+    "col": "gateway",
+    "t": "Kong Gateway",
+    "s": "path /parcel",
+    "b": "<p>ตัด <code>/parcel</code> แล้วส่งต่อ</p>",
+    "f": [
+     "gateway-repo/httproute-parcel.yaml"
+    ]
+   },
+   {
+    "id": "api",
+    "col": "service",
+    "t": "API",
+    "s": "cmd/api",
+    "b": "<p>Gin HTTP server</p>",
+    "f": [
+     "cmd/api/main.go",
+     "internal/router/router.go (RegisterParcel)"
+    ]
+   },
+   {
+    "id": "exp",
+    "col": "service",
+    "t": "expire",
+    "s": "cmd/expire",
+    "b": "<p>คืนพัสดุที่เกินกำหนดรับ</p>",
+    "f": [
+     "cmd/expire/main.go"
+    ]
+   },
+   {
+    "id": "pg",
+    "col": "dep",
+    "t": "PostgreSQL",
+    "s": "2 ตาราง",
+    "db": true,
+    "b": "<p>เก็บพัสดุและประวัติสถานะ</p>",
+    "f": [
+     "migrations"
+    ]
+   },
+   {
+    "id": "kafka",
+    "col": "dep",
+    "t": "Kafka",
+    "s": "parcel.status",
+    "b": "<p>แจ้งสถานะพัสดุ</p>",
+    "f": [
+     "internal/eventbus/publisher.go:3-5"
+    ]
+   },
+   {
+    "id": "cache",
+    "col": "dep",
+    "t": "Valkey",
+    "s": "ไม่ได้ใช้",
+    "dash": true,
+    "b": "<p>มีใน <code>docker-compose.yml</code> แต่ไม่มีโค้ดเรียก</p>",
+    "f": [
+     "docker-compose.yml"
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "from": "app",
+    "to": "kong",
+    "l": "HTTPS"
+   },
+   {
+    "from": "kong",
+    "to": "api"
+   },
+   {
+    "from": "k8s",
+    "to": "exp",
+    "l": "รันทุกวัน"
+   },
+   {
+    "from": "api",
+    "to": "pg"
+   },
+   {
+    "from": "api",
+    "to": "kafka"
+   },
+   {
+    "from": "exp",
+    "to": "pg"
+   }
+  ]
+ },
+ "db": {
+  "default": "parcels",
+  "tables": {
+   "parcels": {
+    "d": "พัสดุ 1 ชิ้นต่อ 1 แถว",
+    "w": "<code>create_parcel</code>, <code>expire_parcels</code>",
+    "notes": {
+     "parcel_id": "รหัสพัสดุ สร้างในโค้ดด้วย idgen",
+     "status": "WAITING = รอรับ, RETURNED = คืนผู้ส่ง",
+     "pickup_before": "เลยวันนี้แล้ว CronJob จะคืนพัสดุ"
+    }
+   },
+   "parcel_events": {
+    "d": "ประวัติการเปลี่ยนสถานะของพัสดุ",
+    "w": "<code>create_parcel</code>, <code>expire_parcels</code>",
+    "notes": {
+     "id": "ลำดับเหตุการณ์",
+     "status": "สถานะหลังเหตุการณ์นี้"
+    }
+   }
+  }
+ },
+ "glossary": [
+  [
+   "pickup window",
+   "ช่วงเวลาที่ผู้รับมารับพัสดุได้ เก็บเป็น <code>pickup_before</code>"
+  ],
+  [
+   "return",
+   "คืนพัสดุให้ผู้ส่งเมื่อเลย pickup window"
+  ]
+ ],
+ "caps": {
+  "intro": "<p>parcel-service ทำ 3 อย่าง</p>",
+  "groups": [
+   {
+    "g": "พัสดุ",
+    "rows": [
+     {
+      "name": "รับฝากพัสดุ",
+      "method": "POST",
+      "path": "/v1/parcels",
+      "uc": "create_parcel",
+      "desc": "บันทึกพัสดุ แล้วแจ้ง Kafka",
+      "flows": [
+       "create"
+      ]
+     },
+     {
+      "name": "ดูพัสดุ",
+      "method": "GET",
+      "path": "/v1/parcels/{id}",
+      "uc": "get_parcel",
+      "desc": "อ่านจาก DB อย่างเดียว",
+      "flows": []
+     }
+    ]
+   },
+   {
+    "g": "งานที่ไม่ผ่าน HTTP",
+    "rows": [
+     {
+      "name": "คืนพัสดุที่เลยกำหนด",
+      "method": "CRON",
+      "path": "cmd/expire",
+      "uc": "expire_parcels",
+      "desc": "เปลี่ยนสถานะเป็น RETURNED",
+      "flows": [
+       "expire"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "flows": {
+  "default": "create",
+  "lanes": {
+   "APP": "Mobile app",
+   "API": "parcel-service",
+   "PG": "PostgreSQL",
+   "KF": "Kafka",
+   "K8S": "Kubernetes",
+   "EXP": "expire"
+  },
+  "list": [
+   {
+    "id": "create",
+    "t": "รับฝากพัสดุ",
+    "r": "POST /v1/parcels",
+    "uc": "create_parcel",
+    "lanes": [
+     "APP",
+     "API",
+     "PG",
+     "KF"
+    ],
+    "sum": "บันทึกพัสดุและประวัติใน transaction เดียว แล้วจึงแจ้ง Kafka",
+    "steps": [
+     {
+      "f": "APP",
+      "t": "API",
+      "l": "POST /v1/parcels",
+      "h": "ส่งข้อมูลพัสดุ",
+      "file": [
+       "internal/router/router.go:4 (RegisterParcel)"
+      ],
+      "b": "<p>ต้องมี header <code>X-Customer-ID</code></p>",
+      "c": "create-req"
+     },
+     {
+      "f": "API",
+      "t": "API",
+      "l": "ตรวจน้ำหนัก",
+      "h": "ตรวจกฎก่อนบันทึก",
+      "file": [
+       "internal/usecase/create_parcel/exec.go:3-6"
+      ],
+      "b": "<p>น้ำหนักเกิน 20 กก. ตอบ 422</p>",
+      "c": "create-rule"
+     },
+     {
+      "f": "API",
+      "t": "PG",
+      "l": "BEGIN … COMMIT",
+      "h": "บันทึก 2 ตารางใน transaction เดียว",
+      "file": [
+       "internal/usecase/create_parcel/exec.go:7"
+      ],
+      "c": "create-sql"
+     },
+     {
+      "f": "API",
+      "t": "KF",
+      "l": "parcel.status",
+      "h": "แจ้งสถานะ WAITING",
+      "file": [
+       "internal/eventbus/publisher.go:3-5 (Publish)"
+      ]
+     },
+     {
+      "f": "API",
+      "t": "APP",
+      "l": "201 { parcelId }",
+      "h": "ตอบรหัสพัสดุ",
+      "d": true
+     }
+    ],
+    "errs": [
+     [
+      "PARCEL_TOO_HEAVY",
+      422,
+      "น้ำหนักเกิน 20 กก."
+     ],
+     [
+      "validation error",
+      400,
+      "body ไม่ครบ"
+     ]
+    ],
+    "warn": [
+     {
+      "t": "DB กับ Kafka ไม่ atomic",
+      "b": "<p>publish เกิดหลัง COMMIT ถ้า publish พัง พัสดุถูกบันทึกแล้วแต่ไม่มี event (<code>internal/usecase/create_parcel/exec.go:8</code>)</p>"
+     }
+    ]
+   },
+   {
+    "id": "expire",
+    "t": "คืนพัสดุที่เลยกำหนด",
+    "r": "CronJob · cmd/expire",
+    "uc": "expire_parcels",
+    "lanes": [
+     "K8S",
+     "EXP",
+     "PG"
+    ],
+    "sum": "เปลี่ยนพัสดุที่เลย <code>pickup_before</code> เป็น RETURNED",
+    "steps": [
+     {
+      "f": "K8S",
+      "t": "EXP",
+      "l": "รัน CronJob",
+      "h": "เริ่มงาน",
+      "file": [
+       "cmd/expire/main.go"
+      ]
+     },
+     {
+      "div": "ทำทีละพัสดุ"
+     },
+     {
+      "f": "EXP",
+      "t": "PG",
+      "l": "UPDATE + INSERT",
+      "h": "เปลี่ยนสถานะและบันทึกประวัติ",
+      "file": [
+       "internal/usecase/expire_parcels/exec.go"
+      ]
+     }
+    ],
+    "errs": []
+   }
+  ]
+ }
+}

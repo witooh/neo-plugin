@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#121a17,#e6eee9);--mut:light-dark(#4b5853,#a6b4ae);--rule:light-dark(#d8e0dc,#2b3631);--soft:light-dark(#eef4f0,#172019);--route:light-dark(#00463c,#7fd3ab);--hero:light-dark(#00463c,#00352e);--lime:#e6f5c8;--coral:#ff6f59;--coralink:light-dark(#b3311e,#ff8f7e);--codebg:#10241f;--codeink:#e3efe9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Inter","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight","IBM Plex Sans Thai",sans-serif;font-weight:700;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.2}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.25;margin-bottom:10px}
+h3{font-size:19px;line-height:1.35;margin-bottom:8px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin-bottom:4px}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre.code{tab-size:4;margin:12px 0;background:var(--codebg);color:var(--codeink);border-radius:8px;padding:12px 14px;overflow-x:auto;max-height:440px}
+pre.code code{font-size:13px;line-height:1.55;white-space:pre;overflow-wrap:normal}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band.alt{background:var(--soft)}
+.hero{background:var(--hero);color:#fff}
+.hero .lead{font-size:18px;max-width:66ch;color:#e9f3ee;margin-top:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:16px;margin-top:32px;border-top:1px solid rgba(230,245,200,.35);padding-top:18px}
+.figs b{display:block;font:700 clamp(30px,3.4vw,40px)/1 "Inter Tight",sans-serif;color:var(--lime)}
+.figs span{font-size:15px;color:#d7e8e0}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--route);font-weight:600;text-decoration:none;padding:8px 0}
+nav.scroll a:hover{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.intro{max-width:72ch;color:var(--mut)}
+.box{margin-top:20px;border:1px solid var(--rule);border-radius:12px;padding:20px clamp(14px,2.4vw,26px);background:var(--bg)}
+.mapwrap{overflow-x:auto}
+.panel2{border-left:4px solid var(--route);padding:4px 0 4px 18px}
+.files{margin:8px 0 0}
+.files code{display:inline-block;background:color-mix(in srgb,var(--route) 12%,transparent);padding:2px 6px;border-radius:5px;margin:2px 0}
+.note{font-size:14px;color:var(--mut)}
+.cap{font-size:14px;color:var(--mut);margin-top:8px}
+.warn{margin-top:18px;background:color-mix(in srgb,var(--coral) 11%,var(--bg));border-radius:10px;padding:16px 20px}
+.warn h3{color:var(--coralink);margin-bottom:6px}
+.warn ul{margin:0}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--route);border-color:var(--route);color:var(--bg)}
+.chip:focus-visible,.ctl button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;white-space:nowrap;background:var(--route);color:var(--bg)}
+.m{font:600 13px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:5px;background:var(--soft);white-space:nowrap}
+.m.GET{color:var(--route)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.nw{white-space:nowrap}
+table.errs{margin-top:8px;font-size:14px}
+table.errs td:first-child code{color:var(--coralink)}
+dl.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 28px;margin:0}
+dl.gl div{padding:12px 0;border-top:1px solid var(--rule)}
+dl.gl dt{font-weight:700;margin-bottom:2px}
+dl.gl dd{margin:0}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--rule)}
+svg.g{width:100%;height:auto;display:block}
+svg.g text{font-family:inherit;fill:currentColor}
+#arch{color:var(--ink)}
+#arch .n{cursor:pointer;outline:none}
+#arch .n rect,#arch .n path{stroke:currentColor;stroke-width:1.5;fill:var(--bg)}
+#arch .n:hover rect,#arch .n:hover path{fill:var(--soft)}
+#arch .n.sel rect,#arch .n.sel path{fill:var(--route)}
+#arch .n.sel text{fill:var(--bg)}
+#arch .n.dash rect{stroke-dasharray:6 4}
+#arch .n.dash text{fill:var(--mut)}
+#arch .n:focus-visible rect,#arch .n:focus-visible path{stroke-width:3.5}
+#arch .e{stroke:currentColor;stroke-width:2;fill:none}
+#arch .e.d{stroke-dasharray:5 4}
+#arch .el{font-size:12px;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#arch .frame{fill:color-mix(in srgb,var(--route) 7%,transparent);stroke:var(--route);stroke-dasharray:6 5}
+#arch .flabel{font-size:14px;font-weight:700;fill:var(--route)}
+#ainfo{margin-top:18px}
+#erd{color:var(--ink)}
+#erd .t{cursor:pointer;outline:none}
+#erd .t .bx{fill:var(--bg);stroke:var(--rule);stroke-width:1.5}
+#erd .t .hd{fill:var(--soft)}
+#erd .t:hover .bx{stroke:var(--route)}
+#erd .t:focus-visible .bx{stroke:var(--coral);stroke-width:3}
+#erd .t.sel .bx{stroke:var(--route);stroke-width:3}
+#erd .t.sel .hd{fill:var(--route)}
+#erd .t.sel .tn{fill:var(--bg)}
+#erd text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+#erd text.tn{font-family:"Inter Tight","IBM Plex Sans Thai",sans-serif;font-size:14px;font-weight:700}
+#erd text.ty{fill:var(--mut)}
+#erd text.k{font-size:9.5px;font-weight:700;fill:var(--route)}
+#erd .fk{stroke:var(--route);stroke-width:1.5;fill:none;opacity:.75}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.tchips .chip{min-height:36px;padding:4px 12px;font-size:13.5px;font-family:ui-monospace,Menlo,monospace}
+table.coltbl td.ty code{color:var(--mut)}
+.capt{margin-top:6px}
+.capt td:first-child{font-weight:600}
+.capt td.rt code{font-size:13px}
+.capt td.go-c{text-align:right}
+.capt td.go-c .go{display:block;margin:2px 0 4px auto}
+@media(min-width:601px){table.coltbl td:nth-child(-n+4){white-space:nowrap}.capt{table-layout:fixed;width:100%}.capt th:nth-child(1){width:16%}.capt th:nth-child(2){width:25%}.capt th:nth-child(3){width:19%}.capt th:nth-child(5){width:118px}}
+.go{font:inherit;font-size:13px;font-weight:600;color:var(--route);background:none;border:1.5px solid var(--route);border-radius:16px;padding:3px 10px;cursor:pointer;white-space:nowrap;min-height:32px}
+.go:hover{background:var(--route);color:var(--bg)}
+.go:focus-visible,.ucpick button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#caps h3{margin-top:30px}
+.ucpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:18px 0 8px}
+.ucpick button{font:inherit;text-align:left;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.ucpick button b{display:block;font-size:15px;line-height:1.35}
+.ucpick button span{display:block;font-size:12px;color:var(--mut);font-family:ui-monospace,Menlo,monospace;margin-top:2px;overflow-wrap:anywhere}
+.ucpick button:hover{border-color:var(--route)}
+.ucpick button[aria-pressed=true]{border-color:var(--route);background:color-mix(in srgb,var(--route) 10%,var(--bg));box-shadow:inset 4px 0 0 var(--route)}
+.uchead{margin-top:22px;max-width:80ch}
+.uchead .rt{font-size:14px;color:var(--mut);margin-bottom:6px}
+#seq{color:var(--ink)}
+#seq .lane{stroke:var(--rule);stroke-width:2;stroke-dasharray:4 5}
+#seq .hd rect{fill:var(--soft);stroke:var(--route);stroke-width:1.5}
+#seq .hd text{font-size:12px;font-weight:700}
+#seq .msg{cursor:pointer;outline:none}
+#seq .msg .hit{fill:transparent}
+#seq .msg:hover .hit{fill:color-mix(in srgb,var(--route) 8%,transparent)}
+#seq .msg.sel .hit{fill:color-mix(in srgb,var(--route) 18%,transparent)}
+#seq .msg:focus-visible .hit{stroke:var(--coral);stroke-width:2}
+#seq .ml{stroke:var(--route);stroke-width:2;fill:none}
+#seq .msg.ret .ml{stroke:var(--mut);stroke-dasharray:5 4}
+#seq .msg.sel .ml{stroke-width:3.5}
+#seq .lb{font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#seq .nb circle{fill:var(--route)}
+#seq .nb text{fill:var(--bg);font-size:11px;font-weight:700}
+#seq .dv line{stroke:var(--coral);stroke-width:1.5;stroke-dasharray:6 4}
+#seq .dv text{fill:var(--coralink);font-size:12.5px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.seqduo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.seqduo.wide{grid-template-columns:minmax(0,1fr)}
+.tp .meta{font-size:14px;color:var(--mut);margin-bottom:4px}
+.tp .file{margin:0 0 10px}
+.tp .file code{background:var(--soft);padding:2px 6px;border-radius:5px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.ctl button{font:inherit;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctl button.play{background:var(--route);border-color:var(--route);color:var(--bg)}
+.ctl button:disabled{opacity:.4;cursor:default}
+#ucfoot h3{margin-top:22px}
+@media(min-width:961px){.seqduo:not(.wide) #fpanel{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}}
+@media(max-width:960px){.seqduo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;flex:none;text-align:left}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="wrap" id="hero"></div></header>
+<nav class="scroll" aria-label="สารบัญ" id="nav"></nav>
+<main>
+<section class="band" id="s-arch">
+ <div class="wrap">
+  <h2 id="arch-h"></h2>
+  <div class="intro" id="arch-intro"></div>
+  <div class="box">
+   <div class="mapwrap"><svg id="arch" class="g" role="img"></svg></div>
+   <div class="panel2" id="ainfo" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+<section class="band alt" id="s-db">
+ <div class="wrap">
+  <h2 id="db-h"></h2>
+  <div class="intro" id="db-intro"></div>
+  <div class="box">
+   <div class="mapwrap"><svg id="erd" class="g" role="img"></svg></div>
+   <p class="cap">PK = primary key · FK = foreign key · เส้นลากจาก column ที่เป็น FK ไปที่ column ที่มันอ้าง · กดตารางหรือปุ่มด้านล่างเพื่อดูทุก column</p>
+  </div>
+  <div class="box" id="tdetail">
+   <div class="tchips" id="tchips" role="group" aria-label="เลือกตาราง"></div>
+   <div id="tbody" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+<section class="band" id="s-terms">
+ <div class="wrap">
+  <h2 id="terms-h"></h2>
+  <dl class="gl" id="gloss"></dl>
+ </div>
+</section>
+<section class="band alt" id="s-caps">
+ <div class="wrap">
+  <h2 id="caps-h"></h2>
+  <div class="intro" id="caps-intro"></div>
+  <div id="caps"></div>
+ </div>
+</section>
+<section class="band" id="s-flow">
+ <div class="wrap">
+  <h2 id="flow-h"></h2>
+  <div class="intro" id="flow-intro"></div>
+  <div class="ucpick" id="ucpick" role="group" aria-label="เลือก usecase"></div>
+  <div class="uchead" id="uchead" aria-live="polite"></div>
+  <div class="box seqduo" id="seqbox">
+   <div class="mapwrap"><svg id="seq" class="g" role="img"></svg></div>
+   <aside id="fpanel">
+    <div id="finfo" class="tp" aria-live="polite"></div>
+    <div class="ctl"><button type="button" id="fprev">← ขั้นก่อน</button><button type="button" class="play" id="fnext">ขั้นถัดไป →</button></div>
+   </aside>
+  </div>
+  <div id="ucfoot"></div>
+ </div>
+</section>
+</main>
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+<script type="application/json" id="explain-data">/*DATA*/</script>
+<script>
+const D=JSON.parse(document.getElementById('explain-data').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wb=s=>esc(s).replace(/([/_])/g,'$1<wbr>');
+const refs=a=>(Array.isArray(a)?a:a?[a]:[]);
+const fl=a=>{const l=refs(a);return l.length?'<p class="files">'+l.map(f=>'<code>'+esc(f)+'</code>').join(' ')+'</p>':''};
+const snip=id=>{const t=id&&D.snippets&&D.snippets[id];return t?'<pre class="code"><code>'+esc(t.replace(/^\n+/,'').replace(/\s+$/,''))+'</code></pre>':''};
+const hasHttp=errs=>errs.some(e=>e[1]);
+const errTable=errs=>errs&&errs.length?`<div class="mapwrap"><table class="errs stack"><thead><tr><th>error</th>${hasHttp(errs)?'<th>HTTP</th>':''}<th>เมื่อไร</th></tr></thead><tbody>${errs.map(e=>`<tr><td data-l="error"><code>${esc(e[0])}</code></td>${hasHttp(errs)?`<td data-l="HTTP" class="nw">${esc(e[1])}</td>`:''}<td data-l="เมื่อไร">${esc(e[2])}</td></tr>`).join('')}</tbody></table></div>`:'';
+const warnBox=w=>(w||[]).map(x=>`<div class="warn"><h3>${esc(x.t)}</h3>${x.b}</div>`).join('');
+const HTTPM=/^(GET|POST|PUT|PATCH|DELETE)$/;
+const SVC=D.service;
+
+/* ---------- hero, nav, footer ---------- */
+{
+ const nTables=D.db?Object.keys(D.db.tables).length:0;
+ const figs=D.figs||[
+  [D.arch.nodes.filter(n=>n.col==='service').length,'binary ที่ deploy หรือรันได้'],
+  [new Set(D.caps.groups.flatMap(g=>g.rows.filter(r=>HTTPM.test(r.method)).map(r=>r.method+' '+r.path))).size,'HTTP route'],
+  ...(D.db?[[nTables,'ตารางใน PostgreSQL']]:[]),
+  [D.flows.list.length,'flow ที่มี sequence diagram']];
+ $('hero').innerHTML=`<h1>${esc(D.title||SVC+' ทำงานอย่างไร')}</h1><p class="lead">${D.lead}</p><div class="figs">${figs.map(f=>`<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('')}</div>`;
+ const secs=[['s-arch','ภาพรวมระบบ',1],['s-db','database',!!D.db],['s-terms','คำที่เจอบ่อย',!!(D.glossary&&D.glossary.length)],['s-caps','ทำอะไรได้บ้าง',1],['s-flow','data flow',1]];
+ secs.forEach(s=>{if(!s[2])$(s[0]).remove()});
+ $('nav').innerHTML=secs.filter(s=>s[2]).map(s=>`<a href="#${s[0]}">${s[1]}</a>`).join('');
+ $('foot').innerHTML=D.footer||`<p>สร้างจาก ${esc(SVC)} branch <code>${esc(D.branch)}</code> commit <code>${esc(D.commit)}</code> ค่าตัวอย่างใน payload เป็นค่าสมมติ ส่วนรูปแบบข้อมูลและการแปลงค่าตรงกับโค้ด ไฟล์นี้เปิดได้โดยไม่ต้องต่อเน็ต ยกเว้น Google Fonts</p>`;
+}
+
+/* ---------- architecture ---------- */
+const ACOL={caller:{x:20,w:170},gateway:{x:240,w:170},service:{x:480,w:230},dep:{x:830,w:250}};
+const AORD=['caller','gateway','service','dep'];
+const archLayout=A=>{
+ const N=A.nodes.map(n=>Object.assign({},n)),by=Object.fromEntries(N.map(n=>[n.id,n]));
+ const out=id=>A.edges.filter(e=>e.from===id),inn=id=>A.edges.filter(e=>e.to===id);
+ const lines=n=>1+(n.s?1:0)+(n.s2?1:0);
+ N.forEach(n=>{const c=ACOL[n.col];n.x=c.x;n.w=c.w;n.h=n.h||Math.max(22+lines(n)*18+(n.db?24:0),n.col==='service'?out(n.id).length*26+16:0)});
+ const stack=(col,y0,gap)=>{let y=y0;N.filter(n=>n.col===col).forEach(n=>{if(n.y==null)n.y=y;y=n.y+n.h+gap})};
+ stack('service',46,50);stack('dep',16,10);
+ const cy=n=>n.y+n.h/2;
+ const reach=n=>{const e=out(n.id)[0];if(!e)return null;let t=by[e.to];if(t.col==='gateway'){const e2=out(t.id)[0];if(e2)t=by[e2.to]}return t.y==null?null:t};
+ const place=(list,want)=>{let floor=16;list.map((n,i)=>({n,w:want(n),i})).sort((a,b)=>a.w-b.w||a.i-b.i).forEach(({n,w})=>{if(n.y==null)n.y=Math.max(floor,Math.round(w-n.h/2));floor=n.y+n.h+24})};
+ const callers=N.filter(n=>n.col==='caller'),want={};
+ [...new Set(callers.map(reach))].forEach(t=>{const g=callers.filter(n=>reach(n)===t);let y=(t?cy(t):1e6)-(g.reduce((a,n)=>a+n.h,0)+24*(g.length-1))/2;g.forEach(n=>{want[n.id]=y+n.h/2;y+=n.h+24})});
+ place(callers,n=>want[n.id]);
+ place(N.filter(n=>n.col==='gateway'),n=>{const src=inn(n.id).map(e=>by[e.from]).filter(s=>s.y!=null);return src.length?src.reduce((a,s)=>a+cy(s),0)/src.length:1e6});
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const E=A.edges.map(e=>Object.assign({},e,{s:by[e.from],t:by[e.to]}));
+ E.forEach(e=>{
+  const so=E.filter(x=>x.s===e.s).sort((a,b)=>cy(a.t)-cy(b.t)),ti=E.filter(x=>x.t===e.t).sort((a,b)=>cy(a.s)-cy(b.s));
+  let ys=so.length>1?e.s.y+(so.indexOf(e)+1)*e.s.h/(so.length+1):null,yt=ti.length>1?e.t.y+(ti.indexOf(e)+1)*e.t.h/(ti.length+1):null;
+  const lo=Math.max(e.s.y,e.t.y)+10,hi=Math.min(e.s.y+e.s.h,e.t.y+e.t.h)-10;
+  if(so.length===1&&lo<=hi)ys=yt=clamp(cy(e.s),lo,hi);
+  else if(ys==null&&yt==null){ys=cy(e.s);yt=cy(e.t)}
+  if(ys==null)ys=clamp(yt,e.s.y+10,e.s.y+e.s.h-10);
+  if(yt==null)yt=clamp(ys,e.t.y+10,e.t.y+e.t.h-10);
+  e.p=[[e.s.x+e.s.w,Math.round(ys)],[e.t.x-4,Math.round(yt)]];
+ });
+ const sv=N.filter(n=>n.col==='service');
+ const fr={x:ACOL.service.x-20,y:Math.min(...sv.map(n=>n.y))-34,w:ACOL.service.w+40};
+ fr.h=Math.max(...sv.map(n=>n.y+n.h))+18-fr.y;
+ const H=Math.max(fr.y+fr.h,...N.map(n=>n.y+n.h))+16;
+ return {N,E,fr,W:1100,H};
+};
+const AL=archLayout(D.arch);
+{
+ const svg=$('arch'),{N,E,fr,W,H}=AL;
+ const shape=n=>n.db?`<path d="M${n.x},${n.y+12} a${n.w/2},12 0 0,1 ${n.w},0 v${n.h-24} a${n.w/2},12 0 0,1 ${-n.w},0 z"/><path d="M${n.x},${n.y+12} a${n.w/2},12 0 0,0 ${n.w},0" style="fill:none"/>`:`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8"/>`;
+ const label=n=>{const c=n.x+n.w/2,ls=[[n.t,16,700],[n.s,13,400],[n.s2,13,400]].filter(l=>l[0]),top=n.y+n.h/2-(ls.length-1)*9+(n.db?13:4);return ls.map((l,k)=>`<text x="${c}" y="${top+k*18}" text-anchor="middle" font-size="${l[1]}" font-weight="${l[2]}">${esc(l[0])}</text>`).join('')};
+ const edge=e=>{const [a,b]=e.p;return `<polyline class="e${e.d?' d':''}" points="${a.join(',')} ${b.join(',')}" marker-end="url(#ar-a)"/>`+(e.l?`<text class="el" x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-7}" text-anchor="middle">${esc(e.l)}</text>`:'')};
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.minWidth='880px';
+ svg.setAttribute('aria-label','แผนภาพระบบของ '+SVC);
+ svg.innerHTML=`<defs><marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="frame" x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" rx="14"/><text class="flabel" x="${fr.x+16}" y="${fr.y+22}">${esc(D.arch.frame||SVC)}</text>`+E.map(edge).join('')+N.map(n=>`<g class="n${n.dash?' dash':''}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.t)}">${shape(n)}${label(n)}</g>`).join('');
+ const sel=id=>{svg.querySelectorAll('.n').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));const n=N.find(x=>x.id===id);$('ainfo').innerHTML=`<h3>${esc(n.t)}${n.s?' · '+esc(n.s):''}</h3>${n.b||''}${fl(n.f)}`};
+ svg.addEventListener('click',e=>{const g=e.target.closest('.n');if(g)sel(g.dataset.id)});
+ svg.addEventListener('keydown',e=>{const g=e.target.closest('.n');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel(g.dataset.id)}});
+ $('arch-h').textContent=D.arch.title||SVC+' คุยกับระบบไหนบ้าง';
+ $('arch-intro').innerHTML=D.arch.intro||'';
+ sel(D.arch.default||N.find(n=>n.col==='service').id);
+}
+
+/* ---------- database ---------- */
+const TW=D.db?Math.min(400,Math.max(300,...Object.values(D.db.tables).flatMap(t=>t.cols.map(c=>Math.ceil(50+7*(c[0].length+c[1].length)))))):300,TGAP=50,RH=17,HH=28;
+const erdLayout=(SC,layout)=>{
+ const names=Object.keys(SC.tables),th=t=>HH+8+SC.tables[t].cols.length*RH;
+ let cols=layout&&layout.length?layout:null;
+ if(!cols){
+  const adj={},C={},hgt=i=>(C[i]||[]).reduce((n,t)=>n+th(t)+30,0),big=(x,y)=>th(y)-th(x)||x.localeCompare(y);
+  names.forEach(n=>adj[n]=new Set());SC.fks.forEach(f=>{if(f[0]!==f[2]){adj[f[0]].add(f[2]);adj[f[2]].add(f[0])}});
+  const at={},put=(t,i)=>{at[t]=i;(C[i]=C[i]||[]).push(t)},ks=()=>Object.keys(C).map(Number),far=()=>Math.max(-1,...ks());
+  const capH=()=>Math.max(900,...ks().map(hgt)),lowest=()=>ks().sort((x,y)=>hgt(x)-hgt(y))[0];
+  names.filter(t=>adj[t].size).sort((x,y)=>adj[y].size-adj[x].size||big(x,y)).forEach(hub=>{
+   if(hub in at)return;
+   const first=!ks().length,off={[hub]:0},L={0:th(hub)+30},add=(t,o)=>{off[t]=o;L[o]=(L[o]||0)+th(t)+30};let layer=[hub];
+   while(layer.length){const next=[];layer.forEach(t=>[...adj[t]].filter(n=>!(n in off)).sort(big).forEach(n=>{
+     add(n,t===hub&&first?((L[-1]||0)<=(L[1]||0)?-1:1):off[t]+(off[t]<0?-1:1));next.push(n)}));layer=next}
+   const span=Object.keys(L).map(Number),cost=s=>Math.max(...span.map(o=>hgt(s+o)+L[o]));
+   const at0=first?0:ks().filter(s=>span.every(o=>s+o in C)&&cost(s)<=capH()).sort((x,y)=>cost(x)-cost(y))[0]??far()+1;
+   Object.keys(off).forEach(t=>put(t,at0+off[t]))});
+  const lone=names.filter(t=>!(t in at)).sort(big),linked=lone.length<names.length;
+  lone.forEach(t=>{const i=lowest();put(t,(linked?hgt(i)+th(t)>capH():ks().length<3)?far()+1:i)});
+  cols=Object.keys(C).map(Number).sort((x,y)=>x-y).map(i=>C[i]);
+ }
+ const ci={};cols.forEach((c,i)=>c.forEach(t=>ci[t]=i));
+ const colx=i=>40+i*(TW+TGAP);
+ const longs=SC.fks.filter(f=>Math.abs(ci[f[0]]-ci[f[2]])>1);
+ const TOP=30+longs.length*6,P={};
+ cols.forEach((c,i)=>{let y=TOP;c.forEach(t=>{P[t]={x:colx(i),y,h:th(t),c:i};y+=th(t)+30})});
+ const rowY=(t,c)=>P[t].y+HH+4+SC.tables[t].cols.findIndex(r=>r[0]===c)*RH+8;
+ const chan={},chOf=(a,b)=>Math.min(a,b);
+ SC.fks.forEach(f=>{const a=ci[f[0]],b=ci[f[2]];if(a===b)return;const g=[];if(Math.abs(a-b)===1)g.push(chOf(a,b));else{g.push(b>a?a:a-1,b>a?b-1:b)}g.forEach(k=>(chan[k]=chan[k]||[]).push(f))});
+ const chx=(k,f)=>{const l=chan[k],i=l.indexOf(f);return colx(k)+TW+TGAP/2+Math.round((i-(l.length-1)/2)*Math.min(7,34/l.length))};
+ const same={},nsame=i=>SC.fks.filter(f=>f[0]!==f[2]&&ci[f[0]]===i&&ci[f[2]]===i).length;
+ const path=f=>{
+  const [c,cc,p,pc]=f,a=P[c],b=P[p],y1=rowY(c,cc),y2=rowY(p,pc);
+  if(c===p)return[[a.x+TW,y1],[a.x+TW+14,y1],[a.x+TW+14,y2],[a.x+TW+3,y2]];
+  if(a.c===b.c){const k=(same[a.c]=(same[a.c]||0)+1),gx=a.x-6-k*Math.min(5,24/nsame(a.c));return[[a.x,y1],[gx,y1],[gx,y2],[b.x-3,y2]]}
+  const right=b.c>a.c,ex=right?a.x+TW:a.x,en=right?b.x-3:b.x+TW+3;
+  if(Math.abs(a.c-b.c)===1){const x=chx(chOf(a.c,b.c),f);return[[ex,y1],[x,y1],[x,y2],[en,y2]]}
+  const k1=right?a.c:a.c-1,k2=right?b.c-1:b.c,x1=chx(k1,f),x2=chx(k2,f),ty=12+longs.indexOf(f)*6;
+  return[[ex,y1],[x1,y1],[x1,ty],[x2,ty],[x2,y2],[en,y2]];
+ };
+ const W=colx(cols.length-1)+TW+20,H=Math.max(...Object.values(P).map(q=>q.y+q.h))+16;
+ return {cols,P,W,H,path};
+};
+if(D.db){
+ const SC=D.db,EL=erdLayout(SC,SC.layout),erd=$('erd'),order=EL.cols.flat();
+ const box=t=>{const p=EL.P[t],T=SC.tables[t],x=p.x,y=p.y;
+  let s=`<g class="t" data-t="${esc(t)}" tabindex="0" role="button" aria-label="ตาราง ${esc(t)} ${T.cols.length} column"><rect class="bx" x="${x}" y="${y}" width="${TW}" height="${p.h}" rx="8"/><path class="hd" d="M${x+1},${y+HH} V${y+8} Q${x+1},${y+1} ${x+8},${y+1} H${x+TW-8} Q${x+TW-1},${y+1} ${x+TW-1},${y+8} V${y+HH} Z"/><text class="tn" x="${x+10}" y="${y+19}">${esc(t)}</text>`;
+  T.cols.forEach((r,i)=>{const ty=y+HH+4+i*RH+12;s+=(r[5]?`<text class="k" x="${x+8}" y="${ty}">${r[5]}</text>`:'')+`<text x="${x+30}" y="${ty}">${esc(r[0])}</text><text class="ty" x="${x+TW-8}" y="${ty}" text-anchor="end">${esc(r[1])}</text>`});
+  return s+'</g>'};
+ erd.setAttribute('viewBox',`0 0 ${EL.W} ${EL.H}`);erd.style.minWidth=Math.round(EL.W*0.85)+'px';
+ erd.setAttribute('aria-label','ER diagram ของ '+order.length+' ตาราง');
+ erd.innerHTML='<defs><marker id="ar-erd" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker></defs>'
+  +SC.fks.map(f=>`<polyline class="fk" points="${EL.path(f).map(q=>q.join(',')).join(' ')}" marker-end="url(#ar-erd)"><title>${esc(f[0]+'.'+f[1]+' → '+f[2]+'.'+f[3])}</title></polyline>`).join('')
+  +order.map(box).join('');
+ $('db-h').textContent=SC.title||'Database design: '+order.length+' ตาราง';
+ const m=SC.meta||{};
+ $('db-intro').innerHTML=(m.migrations?`<p>schema นี้ได้จากการรัน migration ทั้ง ${esc(m.migrations)} ไฟล์ (ถึง <code>${esc(m.last)}</code>) บน <code>${esc(m.image)}</code> แล้วอ่านจาก catalog ของ PostgreSQL จึงเป็นสภาพหลัง ALTER และ DROP ทุกครั้ง ตารางที่ถูก drop ไปแล้วไม่แสดง</p>`:'')+(SC.intro||'');
+ const tchips=$('tchips'),tbody=$('tbody');
+ tchips.innerHTML=order.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('');
+ const selT=(t,scroll)=>{
+  erd.querySelectorAll('.t').forEach(g=>g.classList.toggle('sel',g.dataset.t===t));
+  tchips.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  const T=SC.tables[t];
+  tbody.innerHTML=`<h3><code>${esc(t)}</code> · ${T.cols.length} column</h3><p>${T.d}</p><p class="note">เขียนโดย: ${T.w}</p>`
+   +`<div class="mapwrap"><table class="stack coltbl"><thead><tr><th>column</th><th>type</th><th>null</th><th>default</th><th>ความหมาย</th></tr></thead><tbody>`
+   +T.cols.map(r=>`<tr><td data-l="column">${r[5]?`<span class="tag">${r[5]}</span> `:''}<code>${esc(r[0])}</code></td><td data-l="type" class="ty"><code>${esc(r[1])}</code></td><td data-l="null">${r[2]?'ได้':'ไม่ได้'}</td><td data-l="default">${r[3]?`<code>${esc(r[3])}</code>`:''}</td><td data-l="ความหมาย">${esc(r[4])}</td></tr>`).join('')
+   +`</tbody></table></div>`
+   +(T.cons.length?`<h3 style="margin-top:20px">constraint</h3><ul>${T.cons.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ul>`:'')
+   +(T.idx.length?`<h3 style="margin-top:16px">index เพิ่มเติม</h3><ul>${T.idx.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ul>`:'');
+  if(scroll)$('tdetail').scrollIntoView({behavior:'smooth',block:'start'});
+ };
+ erd.addEventListener('click',e=>{const g=e.target.closest('.t');if(g)selT(g.dataset.t,true)});
+ erd.addEventListener('keydown',e=>{const g=e.target.closest('.t');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selT(g.dataset.t,true)}});
+ tchips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)selT(b.dataset.t)});
+ selT(SC.default||order[0]);
+}
+
+/* ---------- glossary ---------- */
+if(D.glossary&&D.glossary.length){
+ $('terms-h').textContent='คำที่เจอบ่อยในโค้ด';
+ $('gloss').innerHTML=D.glossary.map(g=>`<div><dt>${esc(g[0])}</dt><dd>${g[1]}</dd></div>`).join('');
+}
+
+/* ---------- flows ---------- */
+const F=D.flows,LANES=F.lanes;
+const seq=$('seq'),finfo=$('finfo'),fprev=$('fprev'),fnext=$('fnext'),ucpick=$('ucpick'),uchead=$('uchead'),ucfoot=$('ucfoot');
+let CUR=null,MS=[],fi=0;
+$('flow-h').textContent=F.title||'Data flow ของ usecase สำคัญ';
+$('flow-intro').innerHTML=F.intro||'<p>เลือกเฉพาะงานที่เขียนข้อมูลหลายจุดหรือเรียกระบบอื่น กดแต่ละแถวใน diagram เพื่อดู payload, SQL หรือโค้ดของขั้นนั้น ลูกศรเส้นประคือคำตอบกลับ ลูกศรวนคืองานภายใน service</p>';
+ucpick.innerHTML=F.list.map(f=>`<button type="button" data-f="${esc(f.id)}" aria-pressed="false"><b>${esc(f.t)}</b><span>${esc(f.uc)}</span></button>`).join('');
+const drawSeq=fw=>{
+ const n=fw.lanes.length,wide=n>5,W=wide?1100:Math.max(760,152*n+40),x0=100,x1=W-80,step=n>1?(x1-x0)/(n-1):0,bw=Math.min(150,step-8);
+ $('seqbox').classList.toggle('wide',wide);
+ const LX={};fw.lanes.forEach((k,i)=>LX[k]=x0+i*step);
+ const R=34;let y=60,c=0;const rows=[];
+ fw.steps.forEach(m=>{
+  if(m.div){rows.push(`<g class="dv"><line x1="6" x2="${W-6}" y1="${y+20}" y2="${y+20}"/><text x="${W/2}" y="${y+24}" text-anchor="middle">${esc(m.div)}</text></g>`);y+=R;return}
+  const i=c++,xa=LX[m.f],xb=LX[m.t];
+  let body;
+  if(m.f===m.t)body=`<path class="ml" d="M${xa},${y+10} h30 v15 h-27" marker-end="url(#ar-seq)"/><text class="lb" x="${xa+38}" y="${y+22}">${esc(m.l)}</text>`;
+  else{const dir=xb>xa?1:-1;body=`<line class="ml" x1="${xa}" y1="${y+25}" x2="${xb-dir*3}" y2="${y+25}" marker-end="url(#${m.d?'ar-ret':'ar-seq'})"/><text class="lb" x="${(xa+xb)/2}" y="${y+18}" text-anchor="middle">${esc(m.l)}</text>`}
+  rows.push(`<g class="msg${m.d?' ret':''}" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. ${esc(m.l)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${R}" rx="6"/><g class="nb"><circle cx="20" cy="${y+R/2}" r="10"/><text x="20" y="${y+R/2+4}" text-anchor="middle">${i+1}</text></g>${body}</g>`);
+  y+=R});
+ const H=y+10;
+ seq.setAttribute('viewBox',`0 0 ${W} ${H}`);seq.style.minWidth=Math.round(W*0.8)+'px';
+ seq.setAttribute('aria-label','sequence diagram: '+fw.t);
+ seq.innerHTML='<defs><marker id="ar-seq" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker><marker id="ar-ret" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--mut)"/></marker></defs>'
+  +fw.lanes.map(k=>`<line class="lane" x1="${LX[k]}" y1="44" x2="${LX[k]}" y2="${H}"/>`).join('')
+  +fw.lanes.map(k=>`<g class="hd"><rect x="${LX[k]-bw/2}" y="8" width="${bw}" height="36" rx="8"/><text x="${LX[k]}" y="31" text-anchor="middle">${esc(LANES[k])}</text></g>`).join('')
+  +rows.join('');
+};
+const fsel=(i,scroll)=>{
+ fi=Math.max(0,Math.min(i,MS.length-1));const m=MS[fi];
+ seq.querySelectorAll('.msg').forEach(g=>g.classList.toggle('sel',+g.dataset.i===fi));
+ const dir=m.f===m.t?'ภายใน '+LANES[m.f]:LANES[m.f]+' → '+LANES[m.t];
+ finfo.innerHTML=`<p class="meta">ขั้น ${fi+1} จาก ${MS.length} · ${esc(dir)}</p><h3>${esc(m.h||m.l)}</h3>`+(refs(m.file).length?`<p class="file">${refs(m.file).map(f=>'<code>'+esc(f)+'</code>').join(' ')}</p>`:'')+(m.b||'')+snip(m.c);
+ fprev.disabled=fi===0;fnext.disabled=fi===MS.length-1;
+ if(scroll&&(CUR.lanes.length>5||window.matchMedia('(max-width:960px)').matches))finfo.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+const pickFlow=(id,scroll)=>{
+ const fw=F.list.find(f=>f.id===id);if(!fw)return;CUR=fw;MS=fw.steps.filter(m=>!m.div);
+ ucpick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id));
+ uchead.innerHTML=`<h3>${esc(fw.t)}</h3><p class="rt"><code>${esc(fw.r)}</code> · usecase <code>${esc(fw.uc)}</code></p>${fw.sum||''}`;
+ drawSeq(fw);
+ ucfoot.innerHTML=(fw.errs&&fw.errs.length?`<h3>${hasHttp(fw.errs)?'error ที่ตอบได้':'เมื่อทำงานไม่สำเร็จ'}</h3>${errTable(fw.errs)}`:'')+warnBox(fw.warn)+(fw.note?`<p class="note">${fw.note}</p>`:'');
+ fsel(0);
+ if(scroll)$('s-flow').scrollIntoView({behavior:'smooth',block:'start'});
+};
+ucpick.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickFlow(b.dataset.f)});
+seq.addEventListener('click',e=>{const g=e.target.closest('.msg');if(g)fsel(+g.dataset.i,true)});
+seq.addEventListener('keydown',e=>{const g=e.target.closest('.msg');if(!g)return;let k=+g.dataset.i;
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();fsel(k,true);return}
+ if(e.key==='ArrowDown')k++;else if(e.key==='ArrowUp')k--;else return;
+ e.preventDefault();fsel(k);const nx=seq.querySelector(`.msg[data-i="${fi}"]`);if(nx)nx.focus()});
+fprev.addEventListener('click',()=>fsel(fi-1));
+fnext.addEventListener('click',()=>fsel(fi+1));
+
+/* ---------- capabilities ---------- */
+{
+ const C=D.caps,FT=Object.fromEntries(F.list.map(f=>[f.id,f.t]));
+ $('caps-h').textContent=C.title||SVC+' ทำอะไรได้บ้าง';
+ $('caps-intro').innerHTML=C.intro||'';
+ const btn=x=>{const [id,lb]=Array.isArray(x)?x:[x,''];return `<button type="button" class="go" data-f="${esc(id)}" aria-label="ดู flow ${esc(FT[id])}">ดู flow${lb?' '+esc(lb):''}</button>`};
+ $('caps').innerHTML=C.groups.map(G=>`<h3>${esc(G.g)}</h3><div class="mapwrap"><table class="stack capt"><thead><tr><th>งาน</th><th>route</th><th>usecase</th><th>ทำอะไร</th><th></th></tr></thead><tbody>`
+  +G.rows.map(r=>`<tr><td data-l="งาน">${esc(r.name)}</td><td data-l="route" class="rt"><span class="m ${esc(r.method)}">${esc(r.method)}</span> <code>${wb(r.path)}</code></td><td data-l="usecase"><code>${wb(r.uc)}</code></td><td data-l="ทำอะไร">${esc(r.desc||'')}</td><td data-l="" class="go-c">${(r.flows||[]).map(btn).join('')}</td></tr>`).join('')
+  +`</tbody></table></div>`).join('');
+ $('caps').addEventListener('click',e=>{const b=e.target.closest('.go');if(b)pickFlow(b.dataset.f,true)});
+}
+
+pickFlow(F.default||F.list[0].id);
+</script>
+</body>
+</html>

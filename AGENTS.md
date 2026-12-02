@@ -4,12 +4,12 @@ Canonical repository guidance for AI coding harnesses working on this repo. Root
 
 ## Repository Overview
 
-neo is a skill pack of 17 org domain skills for AI coding agents (HTTP/API/e2e, Jira/GitLab, Go scaffold, SIT/UAT, card delivery). It is not a router. The host agent loads matching skills; developers can also pick a skill themselves. Only the `neo` skill orchestrates work: from a workspace folder of Neo repos it confirms a card's scope with the user, then runs one headless `claude` or `omp` worker per repo and reviews their work before they open merge requests. No other skill orchestrates ingest → spec → implement.
+neo is a skill pack of 18 org domain skills for AI coding agents (HTTP/API/e2e, Jira/GitLab, Go scaffold, SIT/UAT, card delivery). It is not a router. The host agent loads matching skills; developers can also pick a skill themselves. Only the `neo` skill orchestrates work: from a workspace folder of Neo repos it confirms a card's scope with the user, then runs one headless `claude` or `omp` worker per repo and reviews their work before they open merge requests. No other skill orchestrates ingest → spec → implement.
 
-The 17 skills live in `skills/`:
+The 18 skills live in `skills/`:
 
 - **User-invoked:** `advice-mode`
-- **Model-invoked:** `markitdown`, `atlassian`, `gitlab`, `bruno`, `e2e-playwright`, `http-audit-log`, `falsifying`, `bug-hunter`, `attack-test`, `init-project`, `migrate-project`, `neo-core-sit`, `neo-aux-sit`, `neo-core-uat`, `neo-aux-uat`, `neo`
+- **Model-invoked:** `markitdown`, `atlassian`, `gitlab`, `bruno`, `explain-neo`, `e2e-playwright`, `http-audit-log`, `falsifying`, `bug-hunter`, `attack-test`, `init-project`, `migrate-project`, `neo-core-sit`, `neo-aux-sit`, `neo-core-uat`, `neo-aux-uat`, `neo`
 
 `falsifying`, `bug-hunter`, and `attack-test` all start from an all-green (or happy-path) state and differ by target: `falsifying` audits the measuring apparatus (can this gate go red at all?), `bug-hunter` hunts the product in code for what the acceptance criteria never asked — its first ground compares the code against the ingested originals in `docs/knowledge/` — and `attack-test` fires abuse paths over live HTTP against a running stack. All three stop at a confirmed symptom; none fixes in place.
 
@@ -18,7 +18,7 @@ There are no personas and no phase-contract files. Domain skills are edited in p
 ## Project Structure
 
 ```text
-skills/            the 17 org domain skills
+skills/            the 18 org domain skills
 scripts/           Validators
 docs/              Setup guides
 .claude-plugin/    Claude Code plugin + marketplace manifests
@@ -33,7 +33,7 @@ docs/              Setup guides
 .omp/              Project omp settings (`config.yml`: customDirectories for `.agents/skills`)
 ```
 
-`ship` is maintainer-only and is not one of the shipped 17.
+`ship` is maintainer-only and is not one of the shipped 18.
 
 ## Harness Channels
 

@@ -23,10 +23,11 @@ Git is yours — neo never touches branches; commit / push only when you ask, th
 
 ## Skills
 
-Sixteen skills under `skills/`. Full list in the [README](../README.md). Brief map:
+Eighteen skills under `skills/`. Full list in the [README](../README.md). Brief map:
 
 - **Ingest / tracker / VCS:** `markitdown`, `atlassian`, `gitlab`
 - **API contract:** `bruno`
+- **Understanding a service:** `explain-neo`
 - **HTTP e2e / audit:** `e2e-playwright`, `http-audit-log`
 - **QA probes:** `falsifying`, `bug-hunter`, `attack-test`
 - **Go service:** `init-project`, `migrate-project`

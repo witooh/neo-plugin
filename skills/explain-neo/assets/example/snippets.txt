@@ -1,0 +1,16 @@
+@@ create-req
+POST /v1/parcels
+X-Customer-ID: C001
+
+{ "weightG": 1200, "pickupDays": 7 }
+
+@@ create-rule internal/usecase/create_parcel/exec.go:3-6
+if in.WeightG > 20000 {
+	return nil, domain.ErrTooHeavy
+}
+
+@@ create-sql
+BEGIN
+INSERT INTO parcels (parcel_id, weight_g, pickup_before) VALUES ($1, $2, $3)
+INSERT INTO parcel_events (parcel_id, status) VALUES ($1, 'WAITING')
+COMMIT
