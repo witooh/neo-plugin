@@ -44,6 +44,16 @@ grok plugin install neo --trust
 grok plugin enable neo
 ```
 
+**Antigravity**
+
+Native Antigravity plugin: `.antigravity-plugin/plugin.json`, skills from `skills/`. See [docs/antigravity-setup.md](docs/antigravity-setup.md).
+
+```bash
+agy plugin install https://github.com/witooh/neo-plugin
+```
+
+Run the same command again to update. Start a new session after installing.
+
 **omp**
 
 Native omp package: the `omp` block in `package.json` and `skills/` discovered as-is. See [docs/omp-setup.md](docs/omp-setup.md).
@@ -183,12 +193,14 @@ node scripts/validate-omp-package.js  # omp package wiring
 node scripts/validate-grok-package.js # Grok marketplace + plugin wiring
 node scripts/validate-cursor-package.js # Cursor marketplace + plugin wiring
 node scripts/validate-codex-package.js # Codex marketplace + plugin wiring
+node scripts/validate-antigravity-package.js # Antigravity manifest + agy loader check
 node scripts/test-codex-install.js    # Codex install + actual skill discovery
 bash scripts/pg-from-secret-test.sh   # Postgres helper reads only the postgres settings
 bash scripts/neo-worker-test.sh       # neo worker launcher against stub claude / omp
 bash scripts/neo-watch-mr-test.sh     # neo CI watcher against a stub glab
 claude plugin validate .              # Claude plugin structure
 grok plugin validate .                # Grok plugin structure
+agy plugin validate .                 # Antigravity plugin structure
 ```
 
 ## License

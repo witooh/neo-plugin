@@ -22,6 +22,7 @@ skills/            the 18 org domain skills
 scripts/           Validators
 docs/              Setup guides
 .claude-plugin/    Claude Code plugin + marketplace manifests
+.antigravity-plugin/ Antigravity plugin manifest (takes precedence over root plugin.json for agy)
 .codex-plugin/     Codex compatibility manifest (shared root plugin.json + skills/)
 .agents/plugins/   Codex marketplace catalog
 .cursor-plugin/    Cursor plugin + marketplace manifests (GitHub Add)
@@ -37,11 +38,12 @@ docs/              Setup guides
 
 ## Harness Channels
 
-Seven supported channels. Each **only discovers skills**. There is no SessionStart injection.
+Eight supported channels. Each **only discovers skills**. There is no SessionStart injection.
 
 - **Codex**: `.agents/plugins/marketplace.json` + root `plugin.json`, with `.codex-plugin/plugin.json` supplying OpenAI-specific settings; skills from `skills/`. See `docs/codex-setup.md`.
 - **Claude Code**: plugin install; skills from `skills/`.
 - **Grok Build**: `.grok-plugin/` + `skills/`. See `docs/grok-setup.md`.
+- **Antigravity**: `.antigravity-plugin/plugin.json` + `skills/`; it takes precedence over root `plugin.json`, which stays the omp / Codex manifest. See `docs/antigravity-setup.md`.
 - **pi**: `package.json` `pi.skills: ["./skills"]`; `.pi/skills` symlink for a project-local checkout. See `docs/pi-setup.md`.
 - **omp**: `package.json` `"omp": {}` (harness discovery); skills from `skills/`. See `docs/omp-setup.md`.
 - **Cursor**: `.cursor-plugin/marketplace.json` + `.cursor-plugin/plugin.json`; skills from `skills/`. Add the repo from GitHub in Customize. Cloud Agent snapshot install is `scripts/install-cursor-cloud.sh` (`install`, not `start`).
@@ -70,17 +72,19 @@ The exception is the `neo` skill. After the user confirms a card at its Gate, it
 - Grok package: `node scripts/validate-grok-package.js`
 - Cursor package: `node scripts/validate-cursor-package.js`
 - Codex package: `node scripts/validate-codex-package.js`
+- Antigravity package: `node scripts/validate-antigravity-package.js` (runs `agy plugin validate` when `agy` is on PATH)
 - Codex installation + skill discovery: `node scripts/test-codex-install.js` (requires Codex CLI)
 - neo worker launcher: `bash scripts/neo-worker-test.sh` (stub `claude` and `omp`)
 - neo CI watcher: `bash scripts/neo-watch-mr-test.sh` (stub `glab`)
 - Claude plugin structure: `claude plugin validate .`
 - Grok plugin structure: `grok plugin validate .`
+- Antigravity plugin structure: `agy plugin validate .` (not `--strict`: root `AGENTS.md` and the shadowed root `plugin.json` are expected warnings)
 
 ## Versioning and Releases
 
 When the user asks to bump the version, commit, or cut a release:
 
-1. Bump the canonical `version` in `.claude-plugin/plugin.json` (SemVer: patch for fixes/docs, minor for backward-compatible features or skills, major for breaking changes). Sync the same version to `.plugin/plugin.json`, `.grok-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.codex-plugin/plugin.json`, root `plugin.json`, and `package.json` in the same bump. Marketplace indexes (`.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.grok-plugin/marketplace.json`, `.omp-plugin/marketplace.json`, `.agents/plugins/marketplace.json`) intentionally have no version field.
+1. Bump the canonical `version` in `.claude-plugin/plugin.json` (SemVer: patch for fixes/docs, minor for backward-compatible features or skills, major for breaking changes). Sync the same version to `.plugin/plugin.json`, `.grok-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, root `plugin.json`, and `package.json` in the same bump. Marketplace indexes (`.claude-plugin/marketplace.json`, `.cursor-plugin/marketplace.json`, `.grok-plugin/marketplace.json`, `.omp-plugin/marketplace.json`, `.agents/plugins/marketplace.json`) intentionally have no version field.
 2. After the commit lands, create an annotated tag: `git tag -a v<version> -m "neo <version> — <headline>"`, then push the branch and tag.
 3. After the tag reaches `origin`, publish a GitHub release with `gh release create v<version> --title "v<version>" --notes-file <tmp.md> --latest`. Headline plus Added / Changed / Removed / Notes sections in the body; the title is the version only.
 
