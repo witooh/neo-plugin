@@ -19,6 +19,7 @@ There are no personas and no phase-contract files. Domain skills are edited in p
 
 ```text
 skills/            the 18 org domain skills
+hooks/             Claude Code PreToolUse guard for shell commands
 scripts/           Validators
 docs/              Setup guides
 .claude-plugin/    Claude Code plugin + marketplace manifests
@@ -38,10 +39,10 @@ docs/              Setup guides
 
 ## Harness Channels
 
-Eight supported channels. Each **only discovers skills**. There is no SessionStart injection.
+Eight supported channels. Each discovers skills; Claude Code also runs one hook. There is no SessionStart injection.
 
 - **Codex**: `.agents/plugins/marketplace.json` + root `plugin.json`, with `.codex-plugin/plugin.json` supplying OpenAI-specific settings; skills from `skills/`. See `docs/codex-setup.md`.
-- **Claude Code**: plugin install; skills from `skills/`.
+- **Claude Code**: plugin install; skills from `skills/`, plus the command guard in `hooks/`.
 - **Grok Build**: `.grok-plugin/` + `skills/`. See `docs/grok-setup.md`.
 - **Antigravity**: `.antigravity-plugin/plugin.json` + `skills/`; it takes precedence over root `plugin.json`, which stays the omp / Codex manifest. See `docs/antigravity-setup.md`.
 - **pi**: `package.json` `pi.skills: ["./skills"]`; `.pi/skills` symlink for a project-local checkout. See `docs/pi-setup.md`.
@@ -50,6 +51,15 @@ Eight supported channels. Each **only discovers skills**. There is no SessionSta
 - **Kiro**: `./kiro.sh` copies **skills only**.
 
 Do not fork skill content per harness.
+
+## Command Guard
+
+`hooks/guard.js` reads each Bash and Monitor command before Claude Code runs it, in every permission mode, in the `claude` workers too. It needs `node` on PATH; without it the command runs unguarded. It reads the SIT and UAT account ids, contexts, and cluster names from the `neo-*-sit` and `neo-*-uat` skills.
+
+- **Deny**: a push to `develop`/`main` or to the `uat`/`prd` tag of a repo under `libero-engineering/` or `auxiliary-systems/`, any UAT or Production write, and `migration-down` against a database that is not on localhost.
+- **Ask**: a SIT write, or a write whose environment cannot be read from the command. A headless worker has nobody to ask, so it is refused.
+
+It is a safety net, not a security boundary. It does not see commands inside a script file, browser actions, or an `omp` worker, so keep the matching rules in the skills and the worker brief.
 
 ## Execution Model
 
@@ -74,11 +84,12 @@ The exception is the `neo` skill. After the user confirms a card at its Gate, it
 - Codex package: `node scripts/validate-codex-package.js`
 - Antigravity package: `node scripts/validate-antigravity-package.js` (runs `agy plugin validate` when `agy` is on PATH)
 - Codex installation + skill discovery: `node scripts/test-codex-install.js` (requires Codex CLI)
+- Command guard: `node --test scripts/neo-guard-test.js` (feeds it simulated events; runs none of the commands)
 - neo worker launcher: `bash scripts/neo-worker-test.sh` (stub `claude` and `omp`)
 - neo CI watcher: `bash scripts/neo-watch-mr-test.sh` (stub `glab`)
 - Claude plugin structure: `claude plugin validate .`
 - Grok plugin structure: `grok plugin validate .`
-- Antigravity plugin structure: `agy plugin validate .` (not `--strict`: root `AGENTS.md` and the shadowed root `plugin.json` are expected warnings)
+- Antigravity plugin structure: `agy plugin validate .` (not `--strict`: root `AGENTS.md`, the shadowed root `plugin.json`, and `hooks/hooks.json` are expected warnings)
 
 ## Versioning and Releases
 

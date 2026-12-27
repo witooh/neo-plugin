@@ -55,7 +55,8 @@ assert.equal(report.components.skills, skillCount, `agy must load all ${skillCou
 // Root AGENTS.md (contributor guidance) and the shadowed root plugin.json (omp / Codex manifest)
 // are expected in a multi-tool repo:
 // https://antigravity.google/docs/build-plugins#warnings-in-multi-tool-repositories
-const EXPECTED_WARNING_FILES = new Set(["AGENTS.md", "plugin.json"]);
+// hooks/hooks.json is the Claude Code command guard; agy never loads it.
+const EXPECTED_WARNING_FILES = new Set(["AGENTS.md", "plugin.json", "hooks/hooks.json"]);
 const unexpected = report.findings.filter(
 	(finding) =>
 		finding.severity === "error" ||
