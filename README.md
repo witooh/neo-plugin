@@ -196,6 +196,7 @@ node scripts/validate-codex-package.js # Codex marketplace + plugin wiring
 node scripts/validate-antigravity-package.js # Antigravity manifest + agy loader check
 node scripts/test-codex-install.js    # Codex install + actual skill discovery
 bash scripts/pg-from-secret-test.sh   # Postgres helper reads only the postgres settings
+node --test scripts/neo-guard-test.js # command guard against simulated events
 bash scripts/neo-worker-test.sh       # neo worker launcher against stub claude / omp
 bash scripts/neo-watch-mr-test.sh     # neo CI watcher against a stub glab
 claude plugin validate .              # Claude plugin structure
