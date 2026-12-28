@@ -107,8 +107,17 @@ an API.
 
 - **At-least-once.** `Process` must be **idempotent**: the same event may be delivered
   twice. Dedupe by a natural key or an idempotency check in the usecase.
-- Returning an error from `Process` triggers redelivery; returning `nil` commits the
-  offset. Skip-and-commit (`return nil`) for events this service does not handle.
+- **An error from `Process` does not make Kafka deliver the event again.** The reader has already
+  moved on, and a commit covers every earlier offset of its partition. If the loop only logs the error
+  and takes the next event, the next commit loses the failed one. So the consume loop finishes each
+  event before it takes the next:
+  - `Process` returned `nil`: commit. Return `nil` for an event this service does not handle, too.
+  - The error may pass (database down, upstream timeout): wait, then process the same event again.
+  - The error cannot pass (a bad payload), or the retries ran out: store the event and the reason in a
+    dead letter, then commit.
+  - The dead letter cannot be stored: do not commit. Try again, or stop the process with an error, so
+    that it restarts and reads again from the last committed offset.
+  - The service is shutting down: leave the unfinished event uncommitted.
 - Log with `logger.Context(ctx)`, event-name messages, and `logger.Err(err, logger.CategoryMessage)`
  : add `logger.KafkaFields(topic, partition, offset, elapsed)` when those values are in
   hand (`structure.md` § *Logging and errors*). Never `Fatal`/`Panic` in `Process`.
