@@ -38,7 +38,7 @@ repos:
   #   pass_filenames: false
   - id: linter
     name: Linter
-    entry: scripts/lint-new.sh --fix
+    entry: scripts/lint.sh --fix
     types: [go]
     language: golang
     require_serial: true

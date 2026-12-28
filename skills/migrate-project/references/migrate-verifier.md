@@ -68,7 +68,7 @@ pre-migration picture).
 7. **GitLab CI (when `.gitlab-ci.yml` exists).** Shape matches
    `INIT_TEMPLATE/.gitlab-ci.yml` / tooling.md § *GitLab CI*: `workflow` auto-cancel + no dual
    branch+MR pipelines; Go cache paths; `prepare-mod` → vendor artifact; `test` uses `-mod=vendor`
-   + coverage script; `lint` on merge requests with `GIT_DEPTH: "0"` and `scripts/lint-new.sh` against the
+   + coverage script; `lint` on merge requests with `GIT_DEPTH: "0"` and `scripts/lint.sh` against the
    target branch; `e2e-test` compose + `node:22-alpine` when `tests/e2e` exists; `build` uses
    **`ec2-shell`** + ECR credential helper (fail if build is still
    `linux`+DinD with manual `docker login` / `create-repository`, or leftover **top-level** DinD globals
