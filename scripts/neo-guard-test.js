@@ -76,13 +76,10 @@ cases("protected ref", "deny", onFix, [
 	"git push -u origin HEAD:develop",
 	"git push origin +fix/x:refs/heads/main",
 	"git push origin fix/x main",
+	"git push origin prd main",
+	"git push --tags --force origin develop",
 	"git push --all origin",
 	"git push --mirror origin",
-	"git push origin uat",
-	"git push -f origin refs/tags/prd",
-	"git push origin HEAD:refs/tags/uat",
-	"git push origin :refs/tags/uat",
-	"git push --delete origin prd",
 	"git push -o ci.skip origin main",
 	"git push origin 'refs/heads/*'",
 	"git push origin main 2>&1 | tail -3",
@@ -104,8 +101,6 @@ cases("protected ref", "deny", onFix, [
 	"B=main; git push origin $B",
 	"git push origin \"$SOME_UNSET_NAME\"",
 	"git checkout main && git push",
-	"glab api -X POST 'projects/1/repository/tags?tag_name=uat&ref=main'",
-	"glab api projects/1/repository/tags -f tag_name=prd -f ref=main",
 ]);
 cases("protected ref, current branch", "deny", onMain, ["git push", "git push origin", "git push origin HEAD", "git push -f"]);
 cases("protected ref, upstream", "deny", tracking.dir, ["git push"]);
@@ -142,6 +137,20 @@ cases("normal git", "allow", onFix, [
 	"glab mr create --target-branch develop --source-branch fix/x",
 	"glab api projects/1/repository/tags",
 	"make test-short",
+]);
+cases("tag of a Neo repo", "allow", onMain, [
+	"git push origin uat",
+	"git push -f origin refs/tags/prd",
+	"git push origin HEAD:refs/tags/uat",
+	"git push origin :refs/tags/uat",
+	"git push --delete origin prd",
+	"glab api -X POST 'projects/1/repository/tags?tag_name=uat&ref=main'",
+	"glab api projects/1/repository/tags -f tag_name=prd -f ref=main",
+	"glab api -X DELETE projects/1/repository/tags/uat",
+	"git push origin tag uat",
+	"git push --tags --force",
+	"git push -f origin 'refs/tags/*'",
+	"git tag -f uat && git push -f origin uat",
 ]);
 cases("repo outside Neo", "allow", github, ["git push", "git push origin main", "git push origin main --tags"]);
 cases("personal repo on the same host", "allow", personal, ["git push origin main"]);

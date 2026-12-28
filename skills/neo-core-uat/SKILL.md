@@ -1,10 +1,10 @@
 ---
 name: neo-core-uat
-description: "Inspects Core UAT logs, ArgoCD status, workloads, Postgres settings and Kafka topics, offsets and payloads read-only, and traces a correlation id across Mobile, Portal, BFF and integration services to a proven root cause. Use when debugging Core UAT services such as payment, account, transaction or customer, when a Mobile or Portal API failure needs diagnosing, or checking whether an event reached Kafka; not for SIT or Auxiliary UAT."
+description: "Inspects Core UAT logs, ArgoCD status, workloads, Postgres settings and Kafka topics, offsets and payloads, read-only unless the user asks for a change in the current turn, and traces a correlation id across Mobile, Portal, BFF and integration services to a proven root cause. Use when debugging Core UAT services such as payment, account, transaction or customer, when a Mobile or Portal API failure needs diagnosing, or checking whether an event reached Kafka; not for SIT or Auxiliary UAT."
 metadata:
-  version: "3"
+  version: "4"
   created: "2026-10-22"
-  updated: "2026-11-05"
+  updated: "2026-12-28"
 ---
 ## Core UAT
 

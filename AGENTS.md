@@ -56,10 +56,10 @@ Do not fork skill content per harness.
 
 `hooks/guard.js` reads each Bash and Monitor command before Claude Code runs it, in every permission mode, in the `claude` workers too. It needs `node` on PATH; without it the command runs unguarded.
 
-- **Deny**: a push to `develop`/`main` or to the `uat`/`prd` tag of a repo under `libero-engineering/` or `auxiliary-systems/`, and any Production write, including a migration in either direction.
+- **Deny**: a push to `develop`/`main`/`master`, to every branch at once, or to a destination it cannot read, in a repo under `libero-engineering/` or `auxiliary-systems/`; and any Production write, including a migration in either direction.
 - **Ask**: a command that the guard fails to read. A headless worker has nobody to ask, so it is refused.
 
-SIT and UAT are test environments for dev and QA, so writes and `migration-down` there pass. The guard knows Production only by the name `prd`, `prod`, or `production`: a Production write that shows none of them, for example behind an unresolved variable, passes too.
+SIT and UAT are test environments for dev and QA, so writes and `migration-down` there pass. The team releases by moving the `uat` and `prd` tags, so tag pushes and GitLab API tag calls pass too, although moving `prd` deploys to Production. The guard knows Production only by the name `prd`, `prod`, or `production`: a Production write that shows none of them, for example behind an unresolved variable, passes too.
 
 It is a safety net, not a security boundary. It does not see commands inside a script file, browser actions, or an `omp` worker, so keep the matching rules in the skills and the worker brief.
 

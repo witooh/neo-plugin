@@ -2,7 +2,7 @@
 /**
  * PreToolUse guard for shell commands. It reads the command text and runs nothing from it.
  *
- *   deny  push to develop/main or the uat/prd tag of a Neo repo, and any Production write
+ *   deny  push to develop/main/master of a Neo repo, and any Production write
  *   ask   a command that the guard fails to read
  *
  * It is a safety net, not a security boundary: a script file, an alias, or a browser call is not seen.
@@ -12,7 +12,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const PROTECTED = new Set(["develop", "main", "master", "uat", "prd"]);
+const PROTECTED = new Set(["develop", "main", "master"]);
 const NEO_REMOTE = /awesome-poc-th\.com(?::|\/)(?:\d+\/)?(?:libero-engineering|auxiliary-systems)\//;
 const PRODUCTION = /(?<![a-z])(?:prd|prod|production)(?![a-z])/i;
 const KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "{", "}", "time"]);
@@ -256,7 +256,7 @@ function options(args, short, long) {
 
 const oneOf = (...names) => (name) => names.includes(name);
 
-// ---------------------------------------------------------------- git and GitLab
+// ---------------------------------------------------------------- git
 
 function checkGit(args, ctx) {
 	let { dir } = ctx;
@@ -277,29 +277,19 @@ function checkGit(args, ctx) {
 	const push = options(rest, "o", oneOf("--push-option", "--receive-pack", "--exec", "--repo"));
 	if (push.has("-n", "--dry-run")) return;
 	const [remote = push.get("--repo")[0], ...refs] = push.rest;
-	const targets = refs.map((ref) => {
-		const name = ref.replace(/^\+/, "").replace(/^.*:/, "").replace(/^refs\/(?:heads|tags)\//, "");
+	const destinations = refs.map((ref) => ref.replace(/^\+/, "").replace(/^.*:/, ""));
+	const targets = destinations.filter((ref) => !ref.startsWith("refs/tags/")).map((ref) => {
+		const name = ref.replace(/^refs\/heads\//, "");
 		return name === "HEAD" || name === "@" ? (currentBranch(dir, ctx) ?? "$HEAD") : name;
 	});
 	if (push.has("--all", "--branches", "--mirror")) targets.push("*");
-	else if (push.has("--tags") && push.has("-f", "--force")) targets.push("uat");
 	else if (refs.length === 0 && !push.has("--tags")) targets.push(pushDestination(dir, ctx));
 
 	const blocked = targets.find((name) => PROTECTED.has(name) || name === "" || name.includes("*") || unresolved(name));
 	if (blocked === undefined || !isNeo(dir, remote)) return;
-	if (blocked === "uat" || blocked === "prd") deny(`ห้ามย้าย tag \`${blocked}\` เพราะ ArgoCD จะ deploy ขึ้น ${blocked === "uat" ? "UAT" : "Production"} ทันที ให้ผู้ใช้ทำเอง`);
-	else if (PROTECTED.has(blocked)) deny(`ห้าม push เข้า \`${blocked}\` ของ repo Neo ให้ push branch ของงานแล้วเปิด MR`);
+	if (PROTECTED.has(blocked)) deny(`ห้าม push เข้า \`${blocked}\` ของ repo Neo ให้ push branch ของงานแล้วเปิด MR`);
 	else if (blocked.includes("*")) deny("ห้าม push ทุก branch พร้อมกันใน repo Neo เพราะรวม develop/main ให้ระบุ branch ของงาน");
 	else deny("อ่านปลายทางของ git push ไม่ออก ให้เขียน path ของ repo และชื่อ branch ตรงๆ ในคำสั่ง ไม่ใช้ตัวแปร");
-}
-
-function checkGlab(args) {
-	if (args[0] !== "api") return;
-	const api = options(args.slice(1), "XfFH", oneOf("--method", "--field", "--raw-field", "--header", "--input", "--hostname"));
-	const method = api.get("-X", "--method")[0] ?? (api.has("-f", "-F", "--field", "--raw-field", "--input") ? "POST" : "GET");
-	const text = args.join(" ");
-	const tag = /repository\/tags/.test(text) && /\b(uat|prd)\b/.exec(text)?.[1];
-	if (tag && method.toUpperCase() !== "GET") deny(`ห้ามย้าย tag \`${tag}\` ผ่าน GitLab API ให้ผู้ใช้ทำเอง`);
 }
 
 // ---------------------------------------------------------------- clusters and cloud
@@ -518,7 +508,6 @@ function inspect(command, previous, ctx) {
 		if (flag >= 0) walk(args[flag + 1] ?? "", { ...scope });
 		else if (stdin !== null && args.every((arg) => arg.startsWith("-"))) walk(stdin, { ...scope });
 	} else if (name === "git") checkGit(args, scope);
-	else if (name === "glab") checkGlab(args);
 	else if (name === "kubectl") checkKubectl(args, scope);
 	else if (name === "argocd") checkArgocd(args, scope);
 	else if (name === "aws") checkAws(args, scope);

@@ -178,7 +178,7 @@ All four reuse one [inspection procedure](skills/neo-core-sit/references/cluster
 [tracing recipe](skills/neo-core-sit/references/tracing.md), and
 [Postgres helper](skills/neo-core-sit/scripts/pg-from-secret). Each skill owns only its environment
 bindings and profile example. UAT targets are discovered and verified, not copied from SIT; where UAT
-differs (read-only with no write exception, kubectl blocked for the UAT role, Argo and OpenSearch via
+differs (kubectl blocked for the UAT role, Argo and OpenSearch via
 the browser session, Postgres via RDS IAM tokens) is in the
 [UAT access notes](skills/neo-core-uat/references/uat-access.md).
 

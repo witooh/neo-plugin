@@ -19,8 +19,8 @@ SIT measurements are not UAT evidence.
 | A Mobile or Portal symptom, or a correlation id | [Tracing recipe](../../neo-core-sit/references/tracing.md) in the browser session | works |
 
 Browser calls run as the user's SSO session in Chrome, not the CLI role; which user it is was not
-verified. UAT is read-only with no exception (shared procedure, Permission): browser calls are GET
-or search only, even when the user asks for an action.
+verified. Browser calls are GET or search only, except an Argo action that the user asks for in the
+current turn (shared procedure, Permission).
 
 ## kubectl is blocked for `UserAcceptanceTestingAccess`
 
@@ -55,13 +55,15 @@ psql "host=$PG_HOST port=$PG_PORT dbname=$PG_DB user=$PG_USER sslmode=require op
 ```
 
 - `default_transaction_read_only=on` makes the session reject writes; `SHOW transaction_read_only`
-  returned `on` on both clusters (2026-10-29). Keep it in every connection you open; never turn it
-  off (`SET … off`, `BEGIN READ WRITE`).
+  returned `on` on both clusters (2026-10-29). Never turn it off inside a session (`SET … off`,
+  `BEGIN READ WRITE`); only the connection for a requested SQL write opens without it (shared
+  procedure, Permission).
 
 - Measured from this laptop on 2026-10-29: both clusters accepted the token (Aurora PostgreSQL
   18.6 Core, 18.4 Aux). `sslmode=require` is mandatory.
 - Users are `developer` and `qa`. `developer` is not a superuser and is a member of
-  `pg_read_all_data` and `rds_iam`; other grants were not checked. The SELECT-only rule still holds.
+  `pg_read_all_data` and `rds_iam`; other grants were not checked, so a requested write can
+  fail on them.
 - `describe-db-clusters` reports Core `DatabaseName: sit_core`, but no such database exists; use
   `uat_core`. The `cluster-ro-…` reader endpoints were not tested.
 - One schema per service, e.g. `product-service` → `product` in `uat_core`. List schemas live with
@@ -137,7 +139,7 @@ keep `requestBody` out of reports.
 Follow [the Kafka recipe](../../neo-core-sit/references/kafka.md) with the wrapper's `KAFBAT_URL`,
 `KAFKA_CLUSTER` and `KAFKA_BROKER`. It uses `curl` from the laptop, not the browser session.
 
-- A user request does not lift the GET-only rule on UAT.
+- GET only even when asked, as on SIT.
 - `core.uat.awesome-poc-th.com` and `auxiliary.uat.awesome-poc-th.com` resolve only through the system
   resolver (`dscacheutil -q host -a name`; `dig` returned nothing), both to the same three addresses.
 - Each instance's brokers matched `aws kafka get-bootstrap-brokers` under `UserAcceptanceTestingAccess`.
