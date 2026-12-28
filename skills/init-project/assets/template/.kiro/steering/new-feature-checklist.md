@@ -23,7 +23,7 @@ when you open those files.
 ## 3. Repository (`repository.md`)
 - [ ] Add the query in `queries/*.sql`; `make db-gen` to regenerate.
 - [ ] Implement the new interface method in `postgres/<aggregate>.go`; map rows via `Restore<Aggregate>`; wrap errors with `NewDBError`.
-- [ ] Schema change → a **new** migration (never edit a shipped one).
+- [ ] Schema change → a **new** migration (never edit a shipped one). First table → also add the migration step to the CI `e2e-test` job (`tooling.md`).
 
 ## 4. Usecase (`usecase.md`)
 - [ ] Create the package `internal/core/usecase/<context>/<operation>/`.
@@ -32,28 +32,28 @@ when you open those files.
 
 ## 5. Gateway adapter (`integration.md`): only if step 2 added a gateway port
 - [ ] Implement the port in `internal/adapters/gateway/<sys>/http` (`NewHTTPAdapter → <sys>.<Upstream>`); map wire DTO → integration type; translate upstream failures into port sentinels / typed errors, never catalog codes (`errors.md`).
-- [ ] Add a **fake** of the port for tests.
+- [ ] `make mock-gen` for the port's mock (`testing.md`), and a stub for the upstream (`e2e.md`).
 
 ## 6. Inbound adapter (`handler.md` / `messaging.md`)
-- [ ] HTTP: add the `<resource>` handler method, `dto.go` (request/response + mapper), `routes.go` (`Register`). Use a `UC`-suffixed field if it would collide with the method name.
+- [ ] HTTP: add `handler/<resource>/<operation>.go`, the request/response DTOs and mapper in `dto/<resource>.go`, and the route in `router/<resource>.go` (`register<Resource>`). Use a `UC`-suffixed field if it would collide with the method name.
 - [ ] Event-driven: add the case in the consumer `processor` + the `eventid` enum; map the transport DTO to usecase inputs.
 
 ## 7. Wiring (`cmd/api`, `app.md`)
 - [ ] In `cmd/api/http.go` `buildHandlers` (or `consumer.go`): construct the usecase via `New(Params{...})` and inject it into the handler/processor. Import the centralized `repository` / `event` ports it needs (alias only integration packages whose name collides with a handler, e.g. `dm<sys>`).
 - [ ] `cmd/api/adapters.go`: construct any new outbound adapter (returns a port interface).
-- [ ] Register the route: add a `register<Resource>` (or extend one) in `internal/delivery/http/router` and wire the handler into `router.Handlers` (see `handler.md`).
+- [ ] Add the handler to `router.Handlers` (see `handler.md`).
 
 ## 8. Config (`app.md`)
 - [ ] Add config fields for any new dependency; pass them via the adapter's `Config` (don't read globals inside the adapter).
 
 ## 9. Tests (`testing.md` unit · `e2e.md` e2e + stubs)
-- [ ] Unit: table tests for the usecase + domain logic against stubs/fakes/mocks (cover rejection paths).
+- [ ] Unit: table tests for the usecase + domain logic against the mockery mocks (cover rejection paths).
 - [ ] E2e: a spec arranging the upstream stub, calling the endpoint, asserting the envelope + side effects.
 
 ## 10. Tooling + verify (`tooling.md`)
-- [ ] `make mock-gen` if a mocked interface changed.
-- [ ] Gates green: `gofmt`/`goimports` clean · `go build ./...` · `go vet` · `golangci-lint` (≤ baseline) · `make test`.
-- [ ] `make compose-up` **then** `make test-e2e` (rebuild first).
+- [ ] `make mock-gen` if a mocked interface changed. New layer → add its entry to `.mockery.yaml`.
+- [ ] While you work, test only the packages you changed, once. At the end, run the set in `structure.md` § *Before you call it done* once, including `make test`.
+- [ ] Risky change (money movement, migrations, authentication, a contract between services) → `make compose-up`, then only the e2e specs that cover it (`e2e.md`).
 
 ## 11. API collection (`bruno.md`): optional
 - [ ] Add or update the request under `bruno/<resource>/` with the `bruno` skill (contract in `docs:`).

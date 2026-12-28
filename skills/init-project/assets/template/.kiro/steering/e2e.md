@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/tests/**,**/mockoon/**"
+fileMatchPattern: ["**/tests/**", "**/mockoon/**"]
 ---
 
 # E2E & Upstream Stubs
@@ -68,14 +68,20 @@ Arrange the stub (pick the sentinel) → call the endpoint → assert the **full
 status, `status` / `data` on success, `{ responseCode, errorCode, errorMessage }` on error) **and** side effects (persisted rows, emitted events).
 E2e is the contract guard; reaching a real upstream from a test = never (stub it).
 
-## ⚠️ Rebuild before e2e
+## When to run e2e locally
 
-E2e runs against the **built image**: if the stack is already up, the run target may skip
-rebuilding and silently test stale code. Always rebuild **then** run e2e. Note the full
-"test everything" target may include integration that needs Docker; use the unit-only /
-`-short` target for fast no-Docker runs, and don't run it against a live stack (they contend
-for Docker → false failures). E2e is also the tier that catches the serialization
-**JSON-`{}` gotcha** (`domain.md`) that unit stubs miss. Exact targets: `tooling.md` / the
-repo's stub `README.md`.
+CI runs the whole suite on every merge request, so a full local run is not part of finishing a change.
+Run the specs that cover the risk when the change touches money movement, migrations, authentication
+or a contract between services. An aggregate that is now serialized is a risk too: only e2e catches the
+JSON `{}` gotcha (`domain.md`).
+
+```bash
+make compose-up                                    # rebuild first: e2e tests the built image
+cd tests/e2e && npm ci && npm test -- specs/<name>.e2e.ts
+```
+
+Skip the rebuild and you test old code without a warning. Run the full suite (`make test-e2e`) locally
+only when `.gitlab-ci.yml` has no e2e job that starts by itself. Do not run `make test` while the stack
+is up or starting, because both use Docker and `make compose-up` deletes `vendor/`.
 
 For the unit/property tier and the full "what to test where" split, see `testing.md`.
