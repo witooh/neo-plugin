@@ -89,6 +89,7 @@ The exception is the `neo` skill. After the user confirms a card at its Gate, it
 - Command guard: `node --test scripts/neo-guard-test.js` (feeds it simulated events; runs none of the commands)
 - neo worker launcher: `bash scripts/neo-worker-test.sh` (stub `claude` and `omp`)
 - neo CI watcher: `bash scripts/neo-watch-mr-test.sh` (stub `glab`)
+- neo existing-work scan: `bash scripts/neo-find-existing-test.sh` (throwaway repos, stub `glab`)
 - Claude plugin structure: `claude plugin validate .`
 - Grok plugin structure: `grok plugin validate .`
 - Antigravity plugin structure: `agy plugin validate .` (not `--strict`: root `AGENTS.md`, the shadowed root `plugin.json`, and `hooks/hooks.json` are expected warnings)

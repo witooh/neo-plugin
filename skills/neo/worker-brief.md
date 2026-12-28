@@ -35,6 +35,7 @@ HOW TO WORK
 - Read this repo's guidance first: .kiro/steering/*.md, CONVENTION.md, CLAUDE.md or AGENTS.md, CONTEXT.md.
 - Read the API contract in the Go code and bruno/. If this repo still has docs/api/, read docs/api/_meta.yaml too.
 - Keep every change traceable to the acceptance criteria above.
+- For a bug, first write a test that reproduces it and see it fail for the reported reason. Then fix the code.
 - Run Go tools under the Go version that go.mod declares: GOTOOLCHAIN=go<that version>.
 
 BOUNDARIES
