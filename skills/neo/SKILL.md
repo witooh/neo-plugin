@@ -153,7 +153,7 @@ Review every repo yourself once all have passed Verify. A worker's result block 
 | Unit tests | You rerun the repo's unit-only target in the worktree and it passes |
 | Lint | You run the repo's lint yourself, limited to issues new on this branch, and it reports none. Neo: `GOTOOLCHAIN=go$(go mod edit -json | jq -r .Go) go tool -modfile=tools/golangci-lint/go.mod golangci-lint run --new-from-merge-base origin/<base> --timeout=5m`, because a Go newer than go.mod breaks the pinned linter. A lint that cannot run fails this check |
 | Independent review | A reviewer session reviewed the current `HEAD`, and you settled every finding |
-| Full and e2e tests | In `$RUN/<repo>.test.log` and `.e2e.log`, line 1 equals `HEAD` and the last line is `exit=0`, or the e2e log holds a justified `SKIPPED:` |
+| Full and e2e tests | In `$RUN/<repo>.test.log`, line 1 equals `HEAD` and the last line is `exit=0`. For `$RUN/<repo>.e2e.log`, decide yourself which e2e case in the VERIFY turn of `worker-brief.md` fits this repo and change. A run passes by the same two lines, and when only some specs ran, they cover the risk. A `SKIPPED:` line passes only in case 1 or 4 |
 | Tidiness | `git status --short` is empty, the branch is correct, and no secrets or customer data are present |
 
 Run the independent review in a fresh session for every repo in every review round. Reviewers run no Docker, so all repos can review at once. Run the reviewer on your strongest model, so leave any weaker `--model` out of `NEO_WORKER_ARGS`. Confirm `git status --short` is empty, build the REVIEW brief from `worker-brief.md`, and run:
