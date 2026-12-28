@@ -12,16 +12,6 @@ const guard = path.resolve(__dirname, "..", "hooks", "guard.js");
 const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "neo-guard-")));
 after(() => fs.rmSync(work, { recursive: true }));
 
-/** The bindings of one environment skill, so that this file repeats no account or cluster name. */
-function skill(name) {
-	const text = fs.readFileSync(path.resolve(__dirname, "..", "skills", name, "SKILL.md"), "utf8");
-	return Object.fromEntries([...text.matchAll(/^([A-Z_]+)=(\S+)$/gm)].map((match) => [match[1], match[2]]));
-}
-
-const UAT = skill("neo-core-uat");
-const SIT = skill("neo-core-sit");
-const clusterId = (bindings) => bindings.CLUSTER.split("-")[2];
-
 const NEO = "git@ssh-gitlab.awesome-poc-th.com:libero-engineering/core/demo-service.git";
 
 function repo(name, remote, branch) {
@@ -50,13 +40,18 @@ tracking.git("config", "push.default", "upstream");
 
 fs.writeFileSync(path.join(work, "write.sql"), "DELETE FROM t;");
 fs.writeFileSync(path.join(work, "read.sql"), "SELECT 1;");
-const kubeconfig = path.join(work, "kubeconfig");
-fs.writeFileSync(kubeconfig, "apiVersion: v1\ncurrent-context: core-neo-uat\n");
+const kubeconfig = (context) => {
+	const file = path.join(work, `kubeconfig-${context}`);
+	fs.writeFileSync(file, `apiVersion: v1\ncurrent-context: ${context}\n`);
+	return file;
+};
+const onProduction = { KUBECONFIG: kubeconfig("core-neo-prd") };
+const onUat = { KUBECONFIG: kubeconfig("core-neo-uat") };
 
 function decide(command, cwd, env = {}) {
 	const run = spawnSync(process.execPath, [guard], {
 		input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd }),
-		env: { PATH: process.env.PATH, HOME: work, KUBECONFIG: kubeconfig, ...env },
+		env: { PATH: process.env.PATH, HOME: work, ...env },
 		encoding: "utf8",
 	});
 	assert.equal(run.status, 0, run.stderr);
@@ -142,7 +137,7 @@ cases("normal git", "allow", onFix, [
 	"echo 'git push origin main'",
 	"grep -rn \"git push origin main\" docs",
 	"git commit -m 'never git push origin main'",
-	"cat > note.md <<'E'\ngit push origin main\nkubectl --context core-neo-uat delete pod x\nE",
+	"cat > note.md <<'E'\ngit push origin main\nkubectl --context core-neo-prd delete pod x\nE",
 	"# git push origin main",
 	"glab mr create --target-branch develop --source-branch fix/x",
 	"glab api projects/1/repository/tags",
@@ -151,109 +146,126 @@ cases("normal git", "allow", onFix, [
 cases("repo outside Neo", "allow", github, ["git push", "git push origin main", "git push origin main --tags"]);
 cases("personal repo on the same host", "allow", personal, ["git push origin main"]);
 
-cases("UAT or Production write", "deny", work, [
-	`aws rds reboot-db-instance --db-instance-identifier core-${clusterId(UAT)} --profile p`,
-	`kubectl --context arn:aws:eks:ap-southeast-7:${skill("neo-aux-uat").EXPECTED_ACCOUNT}:cluster/c delete pod x`,
-	"kubectl --context core-neo-uat delete pod x -n core-systems",
-	"kubectl delete pod x --context=aux-neo-uat",
-	"kubectl delete pod x",
-	"CTX=core-neo-uat; kubectl --context \"$CTX\" rollout restart deploy/x",
-	"kubectl --context core-neo-uat exec x -- ls",
-	`kubectl --context arn:aws:eks:ap-southeast-7:${UAT.EXPECTED_ACCOUNT}:cluster/c apply -f x.yaml`,
+cases("Production write", "deny", work, [
+	"kubectl --context core-neo-prd delete pod x -n core-systems",
+	"kubectl delete pod x --context=aux-neo-prod",
+	"CTX=core-neo-prd; kubectl --context \"$CTX\" rollout restart deploy/x",
+	"kubectl --context \"$CTX\" delete pod x # production",
+	"kubectl --context core-neo-prd exec x -- ls",
 	"kubectl --context core-neo-prd scale deploy/x --replicas=0",
-	`argocd app sync payment --server argocd-abc-${UAT.EXPECTED_ACCOUNT}.eks-capabilities.ap-southeast-7.amazonaws.com`,
-	"aws eks create-access-entry --cluster-name core-eks-abc-uat --profile p",
-	"aws secretsmanager put-secret-value --secret-id uat/core/x --secret-string y --profile my-uat",
-	"aws s3 cp a.txt s3://bucket-uat/a.txt",
-	"psql -h rds-core-abc-uat.cluster-x.rds.amazonaws.com -d uat_core -c 'UPDATE t SET a=1'",
-	"PGHOST=rds-aux-abc-uat.x.rds.amazonaws.com psql -c \"delete from t\"",
-	"psql postgres://u@rds-core-abc-uat.x/uat_core <<'E'\nDROP TABLE t;\nE",
-	"echo 'TRUNCATE t' | psql -h rds-core-abc-uat.x",
-	"psql -h rds-core-abc-uat.x -f write.sql",
-	"psql -h rds-core-abc-uat.x -f missing.sql",
-	"curl -X POST https://core.uat.awesome-poc-th.com/kafbat-ui/api/clusters/kafka-uat/topics",
-	"curl -XDELETE https://core.uat.awesome-poc-th.com/kafbat-ui/api/x",
-	"curl https://core.uat.awesome-poc-th.com/v1/x -d '{}'",
-	`kcat -P -b b-1.${UAT.KAFKA_BROKER}.x:9098 -t t`,
-	`kafka-topics --bootstrap-server b-1.${UAT.KAFKA_BROKER}.x:9098 --delete --topic t`,
-	"PG_HOST=rds-core-abc-uat.x make migration-up",
+	"kubectl config use-context core-neo-prd && kubectl delete pod x",
+	"argocd app sync payment --server argocd-prd.example.com",
+	"ARGOCD_SERVER=argocd-prd.example.com argocd app sync payment",
+	"aws eks create-access-entry --cluster-name core-eks-abc-prd --profile p",
+	"aws secretsmanager put-secret-value --secret-id prd/core/x --secret-string y --profile p",
+	"aws rds reboot-db-instance --db-instance-identifier x --profile my-prd",
+	"AWS_PROFILE=my-prd aws rds reboot-db-instance --db-instance-identifier x",
+	"aws s3 cp a.txt s3://bucket-prd/a.txt",
+	"aws s3 cp s3://bucket-uat/a.txt s3://bucket-prd/a.txt",
+	"psql -h rds-core-abc-prd.example.com -d core -c 'UPDATE t SET a=1'",
+	"PGHOST=rds-aux-abc-prd.example.com psql -c \"delete from t\"",
+	"PGHOST=\"$(jq -r .rds.host <<<\"$JSON\")\" psql -c 'delete from t' # prd/core/payment",
+	"psql postgres://u@rds-core-abc-prd.example.com/core <<'E'\nDROP TABLE t;\nE",
+	"echo 'TRUNCATE t' | psql -h rds-core-abc-prd.example.com",
+	"psql -h rds-core-abc-prd.example.com -f write.sql",
+	"psql -h rds-core-abc-prd.example.com -f missing.sql",
+	"\"$CORE_SKILL_DIR/scripts/pg-from-secret\" --context core-neo-prd --secret s --psql -- -c 'UPDATE t SET a=1'",
+	"curl -X POST https://core.prd.example.com/kafbat-ui/api/clusters/x/topics",
+	"curl -XDELETE https://core.prd.example.com/kafbat-ui/api/x",
+	"curl https://core.prd.example.com/v1/x -d '{}'",
+	"kcat -P -b b-1.kafka-prd.example.com:9098 -t t",
+	"kafka-topics --bootstrap-server b-1.kafka-prd.example.com:9098 --delete --topic t",
 ]);
-cases("UAT profile known only from the environment", "deny", work, ["aws rds reboot-db-instance --db-instance-identifier x --profile acme"], {
+cases("Production write, current context", "deny", work, ["kubectl delete pod x"], onProduction);
+
+cases("Production read", "allow", work, [
+	"kubectl --context core-neo-prd get pods -n core-systems",
+	"kubectl --context core-neo-prd logs deploy/x --since=15m",
+	"kubectl --context core-neo-prd auth can-i delete pods",
+	"kubectl --context core-neo-prd rollout status deploy/x",
+	"kubectl config use-context core-neo-prd",
+	"aws eks update-kubeconfig --name core-eks-abc-prd --profile p --alias core-neo-prd",
+	"aws sts get-caller-identity --profile my-prd",
+	"aws sso login --profile my-prd",
+	"aws rds generate-db-auth-token --hostname rds-core-abc-prd.example.com --profile my-prd",
+	"aws secretsmanager get-secret-value --secret-id prd/core/x --profile my-prd",
+	"aws s3 cp s3://bucket-prd/a.txt a.txt",
+	"psql -h rds-core-abc-prd.example.com -c \"SELECT updated_at, 'delete me' FROM t LIMIT 5\"",
+	"psql -h rds-core-abc-prd.example.com -c '\\dt'",
+	"psql -h rds-core-abc-prd.example.com -f read.sql",
+	"\"$CORE_SKILL_DIR/scripts/pg-from-secret\" --context core-neo-prd --secret s --psql -- -c 'SELECT 1;'",
+	"curl -s https://core.prd.example.com/kafbat-ui/api/clusters",
+	"curl -X POST https://opensearch.prd.example.com/console-log/_search -d '{}'",
+	"kcat -C -b b-1.kafka-prd.example.com:9098 -t t -c 1",
+	"argocd app get payment --server argocd-prd.example.com",
+]);
+
+cases("SIT, UAT, or unnamed write", "allow", work, [
+	"kubectl --context core-neo-uat delete pod x -n core-systems",
+	"kubectl --context core-neo delete pod x -n core-systems",
+	"kubectl --context core-neo-uat scale deploy/product-service --replicas=0",
+	"kubectl --context \"$CTX\" delete pod x",
+	"argocd app sync payment --server argocd-uat.example.com",
+	"argocd app sync payment",
+	"aws eks create-access-entry --cluster-name core-eks-abc-uat --profile p",
+	"aws rds reboot-db-instance --db-instance-identifier rds-core-abc-sit --profile p",
+	"aws rds reboot-db-instance --db-instance-identifier \"$DB\" --profile p",
+	"aws s3 cp a.txt s3://bucket-uat/a.txt",
+	"psql -h rds-core-abc-uat.example.com -d uat_core -c 'UPDATE t SET a=1'",
+	"psql -h rds-core-abc-sit.example.com -d sit_core -c 'insert into t values (1)'",
+	"PGHOST=\"$(jq -r .rds.host <<<\"$JSON\")\" psql -c 'delete from t'",
+	"psql -h rds-core-abc-uat.example.com -f missing.sql",
+	"\"$CORE_SKILL_DIR/scripts/pg-from-secret\" --context core-neo-uat --secret s --psql -- -c 'UPDATE t SET a=1'",
+	"curl -X POST https://core.sit.example.com/v1/x -d '{}'",
+	"curl -XDELETE https://core.uat.example.com/kafbat-ui/api/x",
+	"kcat -P -b b-1.kafka-uat.example.com:9098 -t t",
+	"kafka-topics --bootstrap-server b-1.kafka-sit.example.com:9098 --delete --topic t",
+	"psql -h localhost -d core_prd -c 'DELETE FROM t'",
+]);
+cases("UAT write, current context", "allow", work, ["kubectl delete pod x"], onUat);
+cases("UAT write, skill profile", "allow", work, ["aws rds reboot-db-instance --db-instance-identifier x --profile acme"], {
 	NEO_UAT_CORE_AWS_PROFILE: "acme",
 });
 
-cases("UAT read", "allow", work, [
-	"kubectl --context core-neo-uat get pods -n core-systems",
-	"kubectl --context core-neo-uat logs deploy/x --since=15m",
-	"kubectl --context core-neo-uat auth can-i delete pods",
-	"kubectl --context core-neo-uat rollout status deploy/x",
-	"kubectl config use-context core-neo-uat",
-	"aws eks update-kubeconfig --name core-eks-abc-uat --profile p --alias core-neo-uat",
-	"aws sts get-caller-identity --profile my-uat",
-	"aws sso login --profile my-uat",
-	"aws rds generate-db-auth-token --hostname rds-core-abc-uat.x --profile my-uat",
-	"aws secretsmanager get-secret-value --secret-id uat/core/x --profile my-uat",
-	"aws s3 cp s3://bucket-uat/a.txt a.txt",
-	"psql -h rds-core-abc-uat.x -c \"SELECT updated_at, 'delete me' FROM t LIMIT 5\"",
-	"psql -h rds-core-abc-uat.x -c '\\dt'",
-	"psql -h rds-core-abc-uat.x -f read.sql",
-	"curl -s https://core.uat.awesome-poc-th.com/kafbat-ui/api/clusters",
-	"curl -X POST https://opensearch.uat.awesome-poc-th.com/console-uat-log/_search -d '{}'",
-	`kcat -C -b b-1.${UAT.KAFKA_BROKER}.x:9098 -t t -c 1`,
-	`argocd app get payment --server argocd-abc-${UAT.EXPECTED_ACCOUNT}.x`,
+cases("Production migration", "deny", work, [
+	"make migration-down PG_HOST=rds-core-abc-prd.example.com",
+	"PG_HOST=rds-core-abc-prd.example.com make migration-up",
+	"make -C svc migrate-down-one DB_HOST=db.prod.internal",
+	"export PG_HOST=db.prd.internal; make migration-down",
+	"PG_HOST=db.uat.internal DB_HOST=db.prd.internal make migration-down",
+	"make migration-down PG_HOST=10.0.0.5 PG_DB=core_prd",
+	"make migration-up PG_HOST=10.0.0.5 PG_DB=core_prd",
+	"migrate -path m -database 'postgres://u:p@db.prd.internal:5432/x?sslmode=disable' down 1",
+	"migrate -path m -database postgres://u@10.0.0.5/core_prd up",
+	"go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate -path m -database postgres://u@db.prd.internal/x down -all",
+	"go tool -modfile=tools/golang-migrate/go.mod migrate -path m -database postgres://u@db.prd.internal/x drop",
 ]);
-
-cases("SIT write", "ask", work, [
-	`aws rds reboot-db-instance --db-instance-identifier core-${clusterId(SIT)} --profile p`,
-	`kubectl --context arn:aws:eks:ap-southeast-7:${SIT.EXPECTED_ACCOUNT}:cluster/c delete pod x`,
-	`kcat -P -b b-1.${skill("neo-aux-sit").KAFKA_BROKER}.x:9098 -t t`,
-	"kubectl --context core-neo delete pod x -n core-systems",
-	"kubectl --context aux-neo rollout restart deploy/x",
-	"psql -h rds-core-abc-sit.x -d sit_core -c 'insert into t values (1)'",
-	"PGHOST=\"$(jq -r .rds.host <<<\"$JSON\")\" psql -c 'delete from t' # sit/core/payment",
-	"aws rds reboot-db-instance --db-instance-identifier rds-core-abc-sit --profile p",
-	"curl -X POST https://core.sit.awesome-poc-th.com/v1/x -d '{}'",
-	"\"$CORE_SKILL_DIR/scripts/pg-from-secret\" --context core-neo --secret s --psql -- -c 'UPDATE t SET a=1'",
-	"PG_HOST=rds-core-abc-sit.x make migration-up",
-]);
-cases("write to an unknown target", "ask", work, ["kubectl --context \"$CTX\" delete pod x"]);
-cases("SIT read", "allow", work, [
-	"kubectl --context core-neo get pods",
-	"kubectl --context \"$CTX\" get pods",
-	"psql -h rds-core-abc-sit.x -c 'select 1'",
-	"\"$CORE_SKILL_DIR/scripts/pg-from-secret\" --context core-neo --secret s --psql -- -c 'SELECT 1;'",
-]);
-
-cases("migration down outside localhost", "deny", work, [
-	"make migration-down PG_HOST=rds-core-abc-sit.x",
-	"PG_HOST=10.0.0.5 make migration-down",
-	"make -C svc migrate-down-one DB_HOST=db.internal",
-	"export PG_HOST=db.internal; make migration-down",
-	"make migration-down PG_HOST=$H",
-	"migrate -path m -database 'postgres://u:p@db.internal:5432/x?sslmode=disable' down 1",
-	"go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate -path m -database postgres://u@db.internal/x down -all",
-	"go tool -modfile=tools/golang-migrate/go.mod migrate -path m -database postgres://u@db.internal/x drop",
-]);
-cases("local database and cluster", "allow", work, [
+cases("migration elsewhere", "allow", work, [
 	"make migration-down",
 	"make migration-down PG_HOST=localhost",
-	"make migration-up",
-	"migrate -path m -database 'postgres://u:p@localhost:5432/x' down 1",
-	"psql -h localhost -d sit_core -c 'DELETE FROM t'",
-	"psql postgres://postgres:postgres@127.0.0.1:5432/sit_core -c 'DROP TABLE t'",
-	"kubectl --context kind-local delete pod x",
-	"curl -X POST http://localhost:8080/v1/x -d '{}'",
-	"aws s3 cp a.txt s3://mine/a.txt --profile personal",
+	"make migration-down PG_HOST=rds-core-abc-sit.example.com",
+	"PG_HOST=rds-core-abc-uat.example.com make migration-down",
+	"PG_HOST=rds-core-abc-uat.example.com make migration-up",
+	"PG_HOST=10.0.0.5 make migration-down",
+	"make migration-down PG_HOST=$H",
+	"migrate -path m -database postgres://u@rds-core-abc-uat.example.com/x down 1",
+	"migrate -path m -database postgres://u:p@localhost:5432/core_prd down 1",
 ]);
 
-test("a makefile env file that points away from localhost blocks migrate-down", () => {
+test("a makefile env file that points to Production blocks migrate-down", () => {
 	const dir = path.join(work, "envfile");
 	fs.mkdirSync(dir);
 	fs.writeFileSync(path.join(dir, "Makefile"), "ENV_FILE ?= .env\ninclude $(ENV_FILE)\n");
-	fs.writeFileSync(path.join(dir, ".env"), "DB_HOST=db.internal\n");
+	fs.writeFileSync(path.join(dir, ".env"), "DB_HOST=db.prd.internal\n");
 	assert.equal(decide("make migrate-down", dir), "deny");
-	fs.writeFileSync(path.join(dir, ".env"), "DB_HOST=localhost\n");
+	fs.writeFileSync(path.join(dir, ".env"), "DB_HOST=db.uat.internal\n");
 	assert.equal(decide("make migrate-down", dir), "allow");
+	fs.writeFileSync(path.join(dir, ".env.prd"), "DB_HOST=10.0.0.5\n");
+	assert.equal(decide("make migrate-down ENV_FILE=.env.prd", dir), "deny");
+});
+
+test("asks when the command cannot be read", () => {
+	assert.equal(decide(`psql -h localhost -f ${work}`, work), "ask");
 });
 
 test("ignores events without a command", () => {

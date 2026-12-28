@@ -2,9 +2,8 @@
 /**
  * PreToolUse guard for shell commands. It reads the command text and runs nothing from it.
  *
- *   deny  push to develop/main or the uat/prd tag of a Neo repo, any UAT or Production write,
- *         migration-down against a database that is not on localhost
- *   ask   any SIT write, and a write whose environment cannot be read from the command
+ *   deny  push to develop/main or the uat/prd tag of a Neo repo, and any Production write
+ *   ask   a command that the guard fails to read
  *
  * It is a safety net, not a security boundary: a script file, an alias, or a browser call is not seen.
  */
@@ -15,6 +14,7 @@ const path = require("node:path");
 
 const PROTECTED = new Set(["develop", "main", "master", "uat", "prd"]);
 const NEO_REMOTE = /awesome-poc-th\.com(?::|\/)(?:\d+\/)?(?:libero-engineering|auxiliary-systems)\//;
+const PRODUCTION = /(?<![a-z])(?:prd|prod|production)(?![a-z])/i;
 const KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "{", "}", "time"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
 const CURRENT_BRANCH = /^\s*git\s+(?:branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD|symbolic-ref\s+--short\s+HEAD)\s*$/;
@@ -214,34 +214,10 @@ function resolveDir(dir, target) {
 	return dir === null ? null : path.resolve(dir, home);
 }
 
-/** Contexts, account ids, Kafka brokers, and cluster ids that the neo-*-<stage> skills bind. */
-function bindings(stage) {
-	return ["core", "aux"].flatMap((domain) => {
-		const skill = fs.readFileSync(path.join(__dirname, "..", "skills", `neo-${domain}-${stage}`, "SKILL.md"), "utf8");
-		return [...skill.matchAll(/^(?:(?:CTX|EXPECTED_ACCOUNT|KAFKA_BROKER)=|CLUSTER=\w+-\w+-)(\w+(?:-neo\S*)?)/gm)].map((match) => match[1]);
-	});
-}
-
-/** UAT, Production, SIT, or null, from names, the skill bindings, and the profile env variables. */
-function environmentOf(text) {
-	const names = (stage) => bindings(stage).some((name) => text.toLowerCase().includes(name));
-	const profiles = (stage) =>
-		Object.entries(process.env).some(
-			([key, value]) => value && key.startsWith(`NEO_${stage}_`) && key.endsWith("_AWS_PROFILE") && text.split(/[\s=]+/).includes(value),
-		);
-	if (/(?<![a-z])uat(?![a-z])/i.test(text) || names("uat") || profiles("UAT")) return "UAT";
-	if (/(?<![a-z])(?:prd|prod|production)(?![a-z])/i.test(text)) return "Production";
-	if (/(?<![a-z])sit(?![a-z])/i.test(text) || names("sit") || profiles("SIT")) return "SIT";
-	return null;
-}
-
 /** `target` names where the write goes; null or an unresolved name falls back to the whole command. */
-function write(target, what, ctx, askWhenUnknown = true) {
-	const unknown = target === null || unresolved(target);
-	const environment = environmentOf(target ?? "") ?? (unknown ? environmentOf(ctx.source) : null);
-	if (environment === "SIT") ask(`คำสั่งนี้เขียน SIT (${what})`);
-	else if (environment) deny(`${environment} อ่านได้อย่างเดียว แต่คำสั่งนี้เขียน (${what}) ให้ส่งคำสั่งนี้ให้ผู้ใช้รันเอง`);
-	else if (unknown && askWhenUnknown) ask(`คำสั่งนี้เขียนข้อมูล (${what}) แต่ดูไม่ออกว่าเป็น SIT หรือ UAT ให้เขียนชื่อปลายทางตรงๆ ในคำสั่ง`);
+function write(target, what, ctx) {
+	const text = target === null || unresolved(target) ? `${target ?? ""} ${ctx.source}` : target;
+	if (PRODUCTION.test(text)) deny(`Production อ่านได้อย่างเดียว แต่คำสั่งนี้เขียน (${what}) ให้ส่งคำสั่งนี้ให้ผู้ใช้รันเอง`);
 }
 
 // ---------------------------------------------------------------- arguments
@@ -380,7 +356,7 @@ function checkCurl(args, ctx) {
 	const method = curl.get("-X", "--request")[0] ?? (sends && !curl.has("-G", "--get") ? "POST" : "GET");
 	if (/^(?:GET|HEAD|OPTIONS)$/i.test(method)) return;
 	for (const url of [...curl.rest, ...curl.get("--url")]) {
-		if (!/\/_(?:search|msearch|count)(?:\?|$)/.test(url)) write(url, `HTTP ${method.toUpperCase()}`, ctx, false);
+		if (!/\/_(?:search|msearch|count)(?:\?|$)/.test(url)) write(url, `HTTP ${method.toUpperCase()}`, ctx);
 	}
 }
 
@@ -430,12 +406,9 @@ function checkPsql(args, stdin, ctx, cluster) {
 	if (unread || statements.some(writesSql)) write(host, unread ? "psql ที่อ่าน SQL ไม่ได้" : "SQL write", ctx);
 }
 
-/** `down` must stay on localhost; other migrations follow the write rule of their environment. */
-function checkMigration(hosts, down, ctx) {
-	const host = hosts.find((value) => !isLocal(value));
-	if (host === undefined) return;
-	if (down) deny("migration-down ลบ schema และข้อมูล ใช้ได้กับ localhost เท่านั้น ถ้าเป็น localhost ให้เขียน host ตรงๆ ในคำสั่ง");
-	else write(host, "database migration", ctx);
+/** `args` can name Production where the host does not, as in `ENV_FILE=.env.prd` or a database name. */
+function checkMigration(hosts, args, ctx) {
+	if (hosts.some((host) => !isLocal(host))) write([...hosts, ...args].join(" "), "database migration", ctx);
 }
 
 function checkMigrate(args, ctx) {
@@ -448,7 +421,7 @@ function checkMigrate(args, ctx) {
 			if (flag[1] === "database") databases.push(hostOf(value));
 		} else if (!args[i].startsWith("-")) rest.push(args[i]);
 	}
-	if (/^(?:down|drop|up|goto|force)$/.test(rest[0])) checkMigration(databases, /^(?:down|drop)$/.test(rest[0]), ctx);
+	if (/^(?:down|drop|up|goto|force)$/.test(rest[0])) checkMigration(databases, args, ctx);
 }
 
 const DATABASE_KEYS = ["DATABASE_URL", "PG_CONNECTION_URL", "PG_URL", "PG_HOST", "DB_HOST", "POSTGRES_HOST"];
@@ -482,7 +455,7 @@ function checkMake(args, ctx) {
 	const dir = make.get("-C", "--directory").reduce(resolveDir, ctx.dir);
 	const fromFile = makeEnvFile(dir, assigned);
 	const hosts = DATABASE_KEYS.map((key) => assigned[key] ?? fromFile[key] ?? variable(key, ctx)).filter((value) => value !== undefined);
-	checkMigration(hosts.map(hostOf), /-down/.test(target), ctx);
+	checkMigration(hosts.map(hostOf), args, ctx);
 }
 
 // ---------------------------------------------------------------- walk
