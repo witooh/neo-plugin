@@ -70,14 +70,20 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 
 - **No import crosses a layer outward.** This includes delivery and adapters importing each other.
 - **`domain` and `usecase` stay free of frameworks:** no `gin`, `net/http`, `database/sql`, `pgx`,
-  `go-redis` or `kafka-go`.
-- **`domain` and `usecase` are deterministic-by-injection:** they never call `time.Now`, `uuid.New`,
-  `uuid.NewString` or `uuid.NewV7`, so a test can fix the time and the ids.
+  `go-redis` or `kafka-go`, and nothing that wraps them: `pkg/cache`, `pkg/lib/kafka`, or common-lib
+  `httpclient`, `middleware` and `stdresp`. They do not import `config` or `pkg/messaging` either.
+- **`domain` takes only `stderr` from common-lib, so it never logs.** It returns errors, and the usecase
+  logs them. It does not import `pkg/clock` or `pkg/idgen` either: it takes the value.
+- **`domain` and `usecase` are deterministic-by-injection:** they never read the clock (`time.Now`,
+  `time.Since`, `time.Until`), create a random or time-based uuid, or use `rand` or `os.Getenv`, so a
+  test can fix the time, the ids and the input.
+- **`pkg` imports nothing from `internal` or `config`.**
+- **`logger.Fatal` and `logger.Panic` stay in `cmd`.**
+- **Errors are handled:** no ignored error, and `errors.Is` / `errors.As` instead of `==` or a type
+  assertion.
 
 ### Rules only a review catches
 
-- **`rand` and `os.Getenv` stay out of `domain` and `usecase` too**, for the same reason.
-- **`domain` never imports `logger` or `stdresp`.** It returns errors, and the usecase logs them.
 - **A usecase never imports another usecase, an adapter another adapter, or a handler another
   handler.** Declare a narrow port in `domain/repository` or `domain/event` for what you need, let an
   adapter satisfy it, and wire it in `cmd/api`. Only `delivery/http/router` imports the handlers, and

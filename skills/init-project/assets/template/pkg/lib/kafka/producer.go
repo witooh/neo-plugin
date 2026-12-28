@@ -73,8 +73,7 @@ func NewProducer[T any, PT KafkaMarshaler[T]](ctx context.Context, config *Kafka
 
 	transport := &kafka.Transport{
 		Dial: (&net.Dialer{
-			Timeout:   3 * time.Second,
-			DualStack: true,
+			Timeout: 3 * time.Second,
 		}).DialContext,
 	}
 

@@ -81,7 +81,7 @@ error prefix**.
    `005`/`<PREFIX>-8001`).
 
 10. **UUIDv7 by default.** `pkg/idgen` `System()` returns `uuid.Must(uuid.NewV7()).String()`;
-    `.golangci.yaml` forbidigo bans `uuid.New` / `NewString` / `NewV7` in core;
+    `.golangci.yaml` forbidigo bans every random or time-based `uuid.New…` in core;
     `internal/adapters/repository/postgres/migrations/000001_create_uuid_generate_v7.up.sql` creates
     `uuid_generate_v7()` (no table) and its `down` drops it.
 
