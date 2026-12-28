@@ -88,7 +88,7 @@ make compose-down      # tear down (removes volumes)
 | `make test-short` | Unit + property tests (no Docker) |
 | `make test` | Full Go suite incl. integration (needs Docker) |
 | `make create-migration NAME=xxx` | Create a new migration |
-| `make migration-up` | Apply pending migrations (⚠️ never `migration-down` on UAT/Prod) |
+| `make migration-up` | Apply pending migrations (⚠️ `migration-down`: on SIT/UAT only when the user asks, never on Production) |
 
 ## Adding a feature
 
