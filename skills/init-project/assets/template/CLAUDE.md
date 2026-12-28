@@ -100,7 +100,7 @@ cd tests/e2e && npm test -- specs/<feature>.e2e.ts             # one e2e spec (j
 make gen                        # db-gen (sqlc) + mock-gen (mockery)
 make compose-up / compose-down  # full local stack: service:8080, postgres, valkey, kafka
 make create-migration NAME=x    # new migration under internal/adapters/repository/postgres/migrations
-make migration-up               # apply  (⚠️ never run migration-down on UAT/Prod)
+make migration-up               # apply  (⚠️ migration-down: on SIT/UAT only when the user asks, never on Production)
 ```
 
 ## Repo invariants
