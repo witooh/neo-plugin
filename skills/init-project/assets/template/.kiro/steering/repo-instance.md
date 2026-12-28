@@ -10,17 +10,13 @@ operation's case-study. Reuse: a new service rewrites *this* file; every other s
 copies across unchanged (they carry no repo names).
 
 > **Status: freshly scaffolded.** This service has **no bounded contexts yet**: it builds and
-> serves `GET /health` only. The first `neo` domain run fills in the sections below as it adds
-> the first aggregate, ports, and usecase. Until then they are intentionally empty.
+> serves `GET /health` only. Whoever adds the first domain fills in the sections below in the same
+> change, with the aggregate, ports, and usecase it adds. Until then they are intentionally empty.
 
 ## Bounded contexts (`structure.md`, `domain.md`)
 
-_None yet._ neo builds the model **per technical layer** under `internal/core/domain/`: aggregates
-& value objects in `entity/`, domain services in `service/`, driven persistence/cache ports
-**centralized** in `repository/`, event-bus ports + event definitions in `event/`, and typed enums /
-errors in the root `enums.go` / `errors.go` (package `domain`). Each bounded context contributes its
-types across those layer packages; its usecases live under `internal/core/usecase/<context>/<operation>/`.
-External read-only upstreams stay one-package-per-upstream under `internal/core/domain/integration/<sys>/`.
+_None yet._ List each context with its aggregates, domain services and usecase packages. Where they go is
+in `structure.md`.
 
 ## Driven ports (`app.md`)
 
@@ -54,6 +50,6 @@ The skeleton ships the infrastructure every service needs, ready for the first d
 | `{{MODULE_PATH}}` | `example.com/neo/service` |
 | `{{SERVICE_NAME}}` | `neo-service` (service id `NEOSVC`) |
 | `<PREFIX>` | `NZQ` (error code prefix: `internal/core/domain/errorcatalog/errors.json`) |
-| `<context>` / `<operation>` | _(none yet: neo fills these on the first domain)_ |
+| `<context>` / `<operation>` | _(none yet: filled with the first domain)_ |
 | `<Aggregate>` | _(none yet)_ |
 | `<Upstream>` | _(none yet)_ |

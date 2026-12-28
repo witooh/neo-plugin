@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/cmd/api/**,**/config/**"
+fileMatchPattern: ["**/cmd/api/**", "**/config/**"]
 ---
 
 # Composition Root (`cmd/api`) + Configuration (`config`)
@@ -20,7 +20,7 @@ cmd/api/               package main: composition root + entry point
     consumer.go        startKafkaConsumer (wires the processor)
 config/                package config: runtime configuration (imported by cmd/api)
     config.go          typed Config struct + Load/MustLoad + env/file loader
-    config.yaml        runtime config values (mounted into the container)
+    config.yaml        runtime config values (baked into the image; env vars override them)
 ```
 
 ## ⚠️ Domain-port imports + name-collision aliases
@@ -113,7 +113,7 @@ func runHTTPServer(ctx context.Context, svcCfg config.ServiceConfig, h *router.H
 ```
 
 The split is fixed: `cmd/api` builds the usecases + handler set; `router.New` (in delivery)
-owns middleware → `/health` → groups → `Register`; `runHTTPServer` runs `ListenAndServe` with a
+owns middleware → `/health` → groups → `register<Resource>`; `runHTTPServer` runs `ListenAndServe` with a
 `ctx`-driven `Shutdown`.
 
 ## `consumer.go`: start the Kafka consumer

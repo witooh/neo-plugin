@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/internal/delivery/consumer/**,**/internal/adapters/eventbus/**,**/pkg/messaging/**"
+fileMatchPattern: ["**/internal/delivery/consumer/**", "**/internal/adapters/eventbus/**", "**/pkg/messaging/**"]
 ---
 
 # Messaging (Kafka inbound + outbound)

@@ -5,10 +5,8 @@ fileMatchPattern: "**/internal/core/domain/**"
 
 # Domain Layer
 
-`internal/core/domain` is the model. It imports **nothing** from `usecase` or `adapters`.
-No HTTP, no SQL, no logging, no framework types: pure business rules. **depguard enforces this**:
-transport/persistence/infra packages (`gin`, `net/http`, `database/sql`, `pgx`, `go-redis`, `kafka-go`)
-are denied in `domain` (and `usecase`): the build fails on a regression.
+`internal/core/domain` is the model: pure business rules, with no HTTP, SQL, logging or framework types.
+`structure.md` has the import rules.
 
 ## Split per technical layer
 
@@ -134,12 +132,8 @@ func RequireUnderAggregateLimit(ctx context.Context, repo repository.<Aggregate>
 
 ## Driven ports (centralized in `repository/` + `event/`)
 
-All driven ports the core consumes live in the central `repository/` package, persistence
-repositories, caches, number generators: one interface per file, referencing `entity` types.
-Event-bus ports live in `event/`. External-system gateways are the exception: they stay in
-`integration/<sys>/gateway.go` (see `integration.md`). Usecases & domain services consume these
-ports; implementations live in `internal/adapters/...` (see `repository.md` / `integration.md`).
-Methods speak in aggregates, not rows.
+One interface per file, in terms of `entity` types, never rows. Usecases and domain services consume the
+port, and an adapter implements it (`repository.md`, `integration.md`).
 
 ```go
 // repository/<aggregate>.go: a driven persistence port, in the central repository package.
@@ -154,22 +148,12 @@ type <Aggregate>Repository interface {
 }
 ```
 
-Other driven ports follow the same shape: `repository/cache.go` (`Cache`, satisfied by
-`internal/adapters/repository/cache`), `repository/<x>.go` (`NumberGenerator`), and
-`event/eventpublisher.go` (`EventPublisher`, satisfied by `internal/adapters/eventbus`). When two
-contexts drive a similarly-named port, prefix the file (`repository/<contextA>_dailyamount.go`,
-`repository/<contextB>_dailyamount.go`). External-system gateway ports remain in
-`integration/<sys>/gateway.go`.
+Other ports follow the same shape: `repository/cache.go` (`Cache`), `repository/<x>.go`
+(`NumberGenerator`) and `event/eventpublisher.go` (`EventPublisher`). When two contexts need a port with a
+similar name, prefix the file (`repository/<contextA>_dailyamount.go`).
 
-**Not every injected interface is a domain port.** A *context-free ambient capability* with no
-business meaning that every layer consumes identically: the wall-clock, a fresh id, is **not**
-co-located here; it is a generic `pkg/` utility (`pkg/clock.Clock`, `pkg/idgen.Generator`, beside
-any pure-function domain helper there), injected from `cmd/api` and faked in a `*test` sub-package.
-Keep the domain **pure**: a service takes the resolved value (`calculateAge(birthDate string, now
-time.Time)`: like `decimal.Decimal`, never a clock service); the **usecase** holds the injected
-`clock.Clock` and passes `o.clock.Now()` down. Discriminator: a signature that carries a context's
-language → port here; a technical primitive every layer needs the same way → `pkg/` (see
-`structure.md`).
+The clock and id generation are not ports (`structure.md`, *Ambient capabilities*). A domain service takes
+the value, such as `calculateAge(birthDate string, now time.Time)`.
 
 ## Domain events
 
@@ -188,11 +172,7 @@ It holds the driven port (`gateway.go`, see `integration.md`) and the **read-mod
 consumes (`readmodels.go`: read-models the core needs from the upstream). These are plain
 data the adapter maps the upstream wire DTO into; no behavior.
 
-## Coded errors (stderr: common-lib v2.3.0)
+## Coded errors
 
-The single contract is **`errors.md`** (catalog schema, ranges, constructors, validation, and tests).
-Domain owns the `stderr.Ref`s, their constructors, and `ErrorRefs()` in root `errors*.go` files;
-`errorcatalog/` embeds Appendix-E. Persisted failure-reason constants are separate from API codes.
-Integration ports declare plain sentinels or typed upstream errors, not catalog codes; the usecase
-maps them to domain constructors. Keep wire/validation-framework concerns out of domain, and never
-import `logger` or `stdresp` here.
+`errors.md` is the contract. The domain owns the `Ref`s, their constructors and `ErrorRefs()` in the root
+`errors*.go` files, and integration ports declare plain sentinels or typed errors instead of codes.
