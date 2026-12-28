@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Lists branches and merge requests that already mention a card, across every workspace repo.
-# Usage: bash find-existing.sh <card-key-or-term> [workspace-dir]
+# Lists branches, merge requests, and base-branch commits that already mention a term, across every workspace repo.
+# Usage: bash find-existing.sh <card-key, field, error code, or endpoint> [workspace-dir]
+# COMMIT lines match the commit message or the changed code. A MORE line means only the newest 5 are listed.
 # A WARN line means part of the scan failed, so the result is incomplete.
 set -u
 
@@ -17,6 +18,23 @@ scan() {
   git -C "$dir" for-each-ref \
     --format="BRANCH $repo %(refname:short) | %(authorname) | %(committerdate:short)" \
     refs/heads refs/remotes/origin | grep -iF -- "$term"
+
+  find_commits "$dir" "$repo"
+}
+
+find_commits() {
+  local base commits count
+  base=$(git -C "$1" for-each-ref --format='%(refname)' refs/remotes/origin/develop refs/remotes/origin/main | head -1)
+  [ -n "$base" ] || { echo "WARN $2 has no origin/develop or origin/main"; return 0; }
+
+  commits=$({
+    git -C "$1" log "$base" -i -F --grep="$term" --format="%ct COMMIT $2 %h %cs | %an | %s"
+    git -C "$1" log "$base" -S"$term" --format="%ct COMMIT $2 %h %cs | %an | %s"
+  } | sort -rn | uniq)
+  [ -n "$commits" ] || return 0
+  head -5 <<<"$commits" | cut -d' ' -f2-
+  count=$(wc -l <<<"$commits")
+  [ "$count" -le 5 ] || echo "MORE $2 $((count - 5)) older commits"
 }
 
 top_group() {
@@ -44,7 +62,7 @@ find_merge_requests() {
   done
 }
 
-export -f scan
+export -f scan find_commits
 export term
 
 out=$({

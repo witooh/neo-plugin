@@ -22,6 +22,7 @@ RUN=$WORKSPACE/.neo/runs/<KEY>
 | Design inside a repo, edit code, commit | Never | Yes, in its own worktree |
 | Push, open an MR | Never | Only in a PUBLISH turn |
 | Merge, approve, push to a base branch or tag, touch SIT, UAT, Prod | Never | Never |
+| Change a Jira card's status | Only the user's own card, when they ask for it | Never |
 
 If the workspace instructions make the root session read-only, this skill is the sanctioned exception. Deliver through workers, so the user never has to open a session per repo.
 
@@ -41,22 +42,26 @@ On `NOT_READY`, show the `MISSING` lines and stop. Choose the worker harness fro
 
 ### 1. Intake
 
-- Jira key or URL: `acli jira workitem view <KEY> --fields '*all' --json`, including comments and linked issues.
+- Jira key or URL: `acli jira workitem view <KEY> --fields '*all' --json`, including comments and linked issues. Check whether it is the user's card: a count of 0 means it is not.
+  ```bash
+  acli jira workitem search --jql "key = <KEY> AND assignee = currentUser()" --count
+  ```
 - Written requirement: use it as given and pick a short kebab-case `<KEY>`.
 - If `$RUN/state.json` exists, this is a rerun. Continue from its recorded stage with the same worktrees, sessions, harness, and workflow.
 
 ### 2. Analyze (read-only)
 
-1. Find existing work. Treat any `WARN` line as an incomplete scan and resolve it before proposing.
+1. Find existing work by the card key, then again by the most specific field, error code, or endpoint on the card, because a fix often lands under another card's key. Treat any `WARN` line as an incomplete scan and resolve it before proposing.
    ```bash
-   bash "$SKILL/scripts/find-existing.sh" <KEY> "$WORKSPACE"
+   bash "$SKILL/scripts/find-existing.sh" <KEY or term> "$WORKSPACE"
    ```
 2. Find the impacted repos from the workspace index file if there is one, and from the real code.
 3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `CLAUDE.md` or `AGENTS.md`, `CONTEXT.md`. Then read the API contract in the Go code (routes, handlers, gateway adapters) and in `bruno/`, plus `docs/api/_meta.yaml` in a repo that still has `docs/api/`.
-4. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
-5. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
-6. Set the **merge order** so that no merged repo breaks one that is already deployed.
-7. Apply these conditions:
+4. Write one **example** per AC: the input, what `origin/<base>` does now (`file:line`), what it must do, and the source of that "must": the card, its AC, or a written spec. Current code shows what happens now, never what is right. If every example already holds, the work is done and the Gate is the short report below.
+5. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
+6. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
+7. Set the **merge order** so that no merged repo breaks one that is already deployed.
+8. Apply these conditions:
 
 | Condition | Handling |
 |---|---|
@@ -66,11 +71,19 @@ On `NOT_READY`, show the `MISSING` lines and stop. Choose the worker harness fro
 
 ### 3. Gate (stop here)
 
-Send the user, in Thai: the scope per repo, each AC mapped to its repo, the contract, the merge order, existing work with its options, risks, and unknowns. State that workers run with full permissions in their own worktrees.
+Send the user one message, in Thai, with these parts in this order. Leave out a part that has nothing to say.
+
+1. **Card:** if it is not the user's card, or its status says it is still being discussed or blocked, one line with its assignee and status. What happens to that card is its owner's decision.
+2. **Plan:** the scope per repo, each AC with its example and repo, the contract, the merge order, existing work with its options, and risks. State that workers run with full permissions in their own worktrees.
+3. **Decided for you:** each small choice you made, with its reason.
+4. **For other teams:** each question that only another team can answer, who to ask, and what the plan assumes until they do.
+5. **Questions:** one numbered list with everything the user must decide. A question belongs here only when a wrong guess would break the work and the card, the specs, and the code cannot answer it, such as two ACs that contradict each other. Leaving an AC out of the plan is always a question. Give each one your draft answer, so that a yes accepts them all.
+
+**Work already done.** When every example already holds, send only the Card line and a short report: the commit, MR, and card that did it, the evidence per AC, and what you did not check, such as whether it is deployed. Then stop. There is nothing to confirm, so ask nothing.
 
 For each repo, state whether it gets a design checkpoint: its worker plans first and you review the plan before any code is written. Turn it on for a repo whose scope touches more than one layer, as its guidance defines layers, or that owns three or more ACs. Turn it off otherwise. The user can switch it per repo.
 
-In the same message, ask which workflow the workers follow. Use your question tool if you have one:
+The last question is which workflow the workers follow. The user picks it. Use your question tool if you have one:
 
 | Option | What the worker receives |
 |---|---|
