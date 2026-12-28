@@ -52,6 +52,14 @@ Analyzed: <YYYY-MM-DD or session marker>
 Callers of this service (break on the new error body): <list, or "unknown: ask">
 - already has .golangci.yaml? <y/n>   .kiro/steering/? <y/n>
 
+## Rules the repo already has
+Read: <every rule file, each untracked copy with its folder; "none" when the repo has no rules>
+| Rule | From (file:line) | Verdict | Goes to, or what it contradicts |
+|---|---|---|---|
+| <one rule> | <CLAUDE.md:2, not tracked, main checkout> | keep | <AGENTS.md / repo-instance.md / repo-<topic>.md / its own guide> |
+| <one rule> | <AGENTS.md:4> | covered | <guide.md § section> |
+| <one rule> | <.kiro/steering/x.md:9> | conflict | <guide.md § section, or code at file:line: "what it says instead"> |
+
 ## Candidate slice order (advisory)
 - S1 cross-cutting + install · S2..Sn one feature each (state coupling order) · S-last cmd/api
 
@@ -63,6 +71,8 @@ Callers of this service (break on the new error body): <list, or "unknown: ask">
 - The **dialect deltas** table and the **convention gaps** checklist are the heart, the Mapper
   derives slices and target placements from them. Fill them concretely (real paths, real `file:line`
   for ambient-call gaps), not generically.
+- **Rules the repo already has** holds every rule of every file it says was read. A rule without a row is
+  lost in S1.
 - Every feature row must name where the feature lives **now**, so the Migrator knows what to relocate.
 - Read-only: this artifact records what you found; it never proposes code edits beyond the advisory
   slice order.

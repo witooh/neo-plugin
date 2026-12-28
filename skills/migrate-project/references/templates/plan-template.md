@@ -32,7 +32,8 @@ existing test suite + golangci all green.
 Moves:
 - install `INIT_TEMPLATE/.golangci.yaml` → `<target>/.golangci.yaml`  (substitute example.com/neo/service → <target module>)
 - install `INIT_TEMPLATE/.kiro/steering/` → `<target>/.kiro/steering/`  (including INDEX.md; fill repo-instance.md with real contexts)
-- install `INIT_TEMPLATE/CLAUDE.md` → `<target>/CLAUDE.md`
+- one rule file: `INIT_TEMPLATE/AGENTS.md` + the `keep` rows of target-map.md → `<target>/AGENTS.md`;
+  `CLAUDE.md` → local symlink to it, named in `.gitignore`  (<what the target has now: none / which of the two / tracked or not>)
 - install `INIT_TEMPLATE/scripts/lint.sh` (`git mv` an older copy with another name to it) + `tools/golangci-lint/` (over an older pin) + the pre-push hook entry
 - <current edge path> → <blueprint path>     (error mapping / response envelope / middleware / config)
 - bump common-lib to v2.3.0 + rewrite removed APIs + legacy stderr → catalog codes (BREAKING error body;
@@ -42,6 +43,12 @@ Moves:
 Steering: structure.md · app.md · handler.md (middleware + router) · domain.md (coded errors) ·
 repository.md (UUIDv7) · integration.md (httpclient)
 Verify: `go build ./... && go test ./... && golangci-lint run ./internal/... ./cmd/... ./config/...`
+
+## Rule conflicts                            (from target-map.md; "none" when there are none)
+| Old rule (file:line) | The other side (guide § section, or code) | Decision (CP1) |
+|---|---|---|
+| <rule> | <what it says instead> | <empty until the user answers: old rule stays / new rule wins> |
+| git tracks `CLAUDE.md`   (only when it does) | the blueprint keeps it out of git | <leaves git / stays> |
 
 ## S2: <context> → blueprint                  (coarse until it becomes the next unbuilt slice)
 Scope: relocate the <context> bounded context (domain + usecase + repository + gateway + handler) to

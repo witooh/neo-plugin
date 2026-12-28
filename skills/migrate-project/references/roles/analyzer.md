@@ -43,10 +43,26 @@ folder tree inside each layer is in that layer's guide (`INDEX.md` lists them). 
    Record the upstream's error body version (legacy envelope or v2.3.0) from the user / its API
    docs; unknown → Open Question. This service's own error body change breaks its callers: list
    the known callers, else raise an Open Question.
-6. **The delta**: per concern: `current path → blueprint path` plus the convention gaps
+6. **Rules the repo already has**: S1 replaces the files that hold them, so list every rule now. Read
+   `.kiro/steering/*.md`, `AGENTS.md` and `CLAUDE.md` in full. Then look for the last two in every folder of
+   `git worktree list`, and read each copy that git does not track there: an ignored `CLAUDE.md` usually
+   exists only in the main checkout. Say for each file whether git tracks it (`git ls-files`). Give each rule
+   one row in the map, with one verdict:
+   - `covered`: a blueprint guide says the same. Name the guide and the section.
+   - `conflict`: it contradicts a blueprint guide, the code, or another old rule. Quote both sides. Do not
+     settle it and do not stop for it: the user decides at CP1.
+   - `keep`: everything else. Name the file it goes to (`migrator.md` § *Steering and the one rule file*).
+
+   A `CLAUDE.md` that git tracks is a `conflict` row of its own, beside the rows for its rules: the blueprint
+   keeps that file out of git, and only the user takes it out.
+
+   A target that was migrated before may hold the user's answers already: a rule in `repo-instance.md` that
+   names the guide rule it replaces, or an intro of `AGENTS.md` that says the tracked `CLAUDE.md` stays. Such
+   a row is `keep`, in the file where it is now, so that nobody is asked twice.
+7. **The delta**: per concern: `current path → blueprint path` plus the convention gaps
    (encapsulation, centralized ports, deterministic-by-injection, DTO-at-edge). This is the heart of
    the map.
-7. **Boundary check**: if the target has **no Go code** (empty / non-Go dir), STOP: this is a
+8. **Boundary check**: if the target has **no Go code** (empty / non-Go dir), STOP: this is a
    greenfield case for the **`init-project`** skill, not a migration. Status: NEEDS_CONTEXT.
 
 ## Candidate slices (advisory)

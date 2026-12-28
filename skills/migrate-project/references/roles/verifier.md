@@ -29,6 +29,9 @@ migration: deterministic, no judgment. A slice is `done` only when **every** gat
    path or its `COPY` lines, so a relocated `cmd/main.go` or a deleted-fixture `COPY` stays invisible
    until the image is built: and that is deployment-blocking. Must be green before the migration is
    `done`.
+7. **S1 and final mode:** `python3 <MIGRATE_DIR>/assets/structurecheck.py --target-dir <target>`. After S1
+   no DRIFT may be left under `(contract)`: steering index, lint contract, and `AGENTS.md` as
+   the one rule file. In final mode no DRIFT at all.
 
 ## Output
 Per gate: PASS / FAIL. On FAIL, list the **full failure-set** as enumerable items (not just the

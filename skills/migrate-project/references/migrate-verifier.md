@@ -75,6 +75,13 @@ pre-migration picture).
    `DOCKER_HOST: tcp://docker:2375` / `DOCKER_TLS_CERTDIR` remain). Keep service-specific jobs
    (deploy) if present and still valid.
 
+8. **No rule of the repo was lost.** Read the rule files as they were before the migration
+   (`git show <base>:<path>` for `.kiro/steering/*.md`, `AGENTS.md`, `CLAUDE.md`, plus each untracked copy
+   that `target-map.md` names). Every rule has a row in *Rules the repo already has*. Each `keep` is in the
+   file the row names, each `covered` guide really says it, and each `conflict` follows its Decision in
+   `plan.md`. A rule that is gone without a row or a Decision is a FAIL. `AGENTS.md` is a real file that
+   repeats no guide. The branch adds no `CLAUDE.md` to git and removes none without a Decision.
+
 ## Output
 A short report: each check PASS / FAIL with one line of evidence (`file:line`), then a final verdict
 ,  **is this a faithful, behavior-preserving migration to the blueprint** (apart from the declared

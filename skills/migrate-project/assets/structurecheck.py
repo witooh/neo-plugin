@@ -3,8 +3,9 @@
 
 Run against a service that has been migrated to the account-service hexagonal / DDD
 blueprint. Proves: statically, without the Go toolchain: that the layout, the
-inward-only dependency rule, and the installed architecture contract (.golangci.yaml)
-match the blueprint, and that no old-dialect layout residue remains.
+inward-only dependency rule, and the installed architecture contract (.golangci.yaml,
+.kiro/steering, AGENTS.md as the one rule file) match the blueprint, and that
+no old-dialect layout residue remains.
 
 This is a TRIPWIRE, not the full gate: `go build` / `go test` / `golangci-lint` (run by
 the Verifier role) are the authoritative behavior + lint gates. structurecheck needs no
@@ -23,6 +24,10 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+# init-project owns the blueprint, and with it the check of the rule files.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "init-project/assets"))
+from initcheck import rule_file_problems  # noqa: E402
 
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "vendor", ".idea", ".vscode"}
 SENTINEL_MODULE = "example.com/neo/service"
@@ -242,8 +247,11 @@ def check_contract(root: Path, module: str | None) -> None:
     for script in sorted((root / "scripts").glob("*.sh")):
         if script.name != "lint.sh" and "--new-from-merge-base" in script.read_text(encoding="utf-8", errors="ignore"):
             drift(f"scripts/{script.name}", "second lint gate: scripts/lint.sh is the only one (migrator.md)")
-    if not (root / "CLAUDE.md").is_file():
-        note("(contract)", "CLAUDE.md not installed: steering index (install per blueprint)")
+    problems, notes = rule_file_problems(root)
+    for problem in problems:
+        drift("(contract)", f"{problem} (migrator.md: the one rule file)")
+    for text in notes:
+        note("(contract)", text)
 
 
 def check_compose_images(root: Path) -> None:

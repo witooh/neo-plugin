@@ -44,25 +44,31 @@ codebase up to that blueprint, slice by slice, behavior-preserving and resumable
 | Tool | Purpose |
 |---|---|
 | Sub-agent | Analyzer · Mapper · Migrator may write. Verifier and Reviewer are read-only (no write, edit, or commit). |
-| `Read` | Read `<target>/docs/migration/{plan,target-map}.md` (resume + route) and project context (`CLAUDE.md`, `go.mod`). |
-| `AskUserQuestion` | Get the target dir; **CP1** plan approval; relay Open Questions. |
+| `Read` | Read `<target>/docs/migration/{plan,target-map}.md` (resume + route) and project context (`AGENTS.md`, `CLAUDE.md`, `go.mod`). |
+| `AskUserQuestion` | Get the target dir; **CP1** plan approval + each rule conflict; relay Open Questions. |
 
 ## Handoff (point-to-read)
 - **`MIGRATE_DIR`** = this skill's base dir (from the skill-load message *"Base directory for this
   skill: …"*). The specialist is a generic agent and does not know it: send it on **every**
   dispatch.
 - **`INIT_TEMPLATE`** = `<MIGRATE_DIR>/../init-project/assets/template`: the frozen blueprint
-  (steering guides + `.golangci.yaml` + `CLAUDE.md`). Send it too; the roles read the steering from
+  (steering guides + `.golangci.yaml` + `AGENTS.md`). Send it too; the roles read the steering from
   there.
 
 ## Phases
 - **P0: Init / Resume.** Get the target dir (`AskUserQuestion` if not given). If
   `<target>/docs/migration/plan.md` exists → **resume**: `Read` it, report the slice tally, continue
-  from the first `pending` / `in-progress` slice (skip to P3). Else → fresh (P1).
+  from the first `pending` / `in-progress` slice (skip to P3). Else → fresh (P1). A `target-map.md`
+  without *Rules the repo already has* comes from an older version of this skill: before you resume,
+  dispatch the Analyzer for that section only, then the Mapper to add it to the plan as a slice, and do CP1
+  for that slice.
 - **P1: Analyze.** Dispatch **Analyzer** → `<target>/docs/migration/target-map.md`. **Boundary:** if
   it reports no Go code (empty dir) → STOP and point the user at `init-project`.
 - **P2: Plan.** Dispatch **Mapper** → `<target>/docs/migration/plan.md` (ordered slices). **[CP1]**
   show the slice plan + `AskUserQuestion` Confirm / Edit / Cancel: the gate **before any code moves**.
+  At the same gate show what happens to the repo's own rules (`target-map.md` § *Rules the repo already
+  has*): the `covered` rows, which S1 cuts, and every `conflict`, where the user picks the rule that stays.
+  Dispatch the **Mapper** to record the answers in `plan.md` before P3. S1 never starts with a conflict open.
 - **P3: Migrate loop** (per `pending` slice, in order):
   1. Dispatch **Migrator** for that one slice (it works on branch `migrate/hexagonal-blueprint`,
      creating it on the first slice; `git mv` + import rewrite + convention-gap fill; S1 installs the
@@ -99,6 +105,10 @@ codebase up to that blueprint, slice by slice, behavior-preserving and resumable
     if the reports don't already cover it).
 - **P5: Report.** Summary: target · slices done · the migration branch · verify results · residual
   concerns · next steps (review the branch diff, run the service, merge). Never auto-merge or push.
+  Add what each developer does on their own machine, when it applies:
+  - Their `CLAUDE.md` is still the old file, because git ignores it. After the pull they save what is only
+    theirs and run `ln -sf AGENTS.md CLAUDE.md`.
+  - git ignored `AGENTS.md` before: the pull replaces their own copy without asking, so they save it first.
 
 ## Checkpoints (2 only)
 **CP1** the slice plan (before any code moves) · **CP-final** the P5 summary (fold the L2 independent
@@ -117,7 +127,7 @@ Read first: <MIGRATE_DIR>/references/preamble.md + <MIGRATE_DIR>/references/role
  regression instead of fixing it: preamble §2's open-questions file and §3's "fix and re-verify"
  belong to the writing roles. Scratch builds go to /tmp, never into the target tree.)
 MIGRATE_DIR   = <abs path of this skill>
-INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template   # blueprint steering + .golangci.yaml + CLAUDE.md
+INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template   # blueprint steering + .golangci.yaml + AGENTS.md
 
 ## Task
 <this phase / this one slice only>

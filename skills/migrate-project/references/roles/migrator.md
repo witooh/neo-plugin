@@ -105,10 +105,33 @@ the slice and hand it to the Verifier.
   every such column (list them from the applied schema, not only the migration files); its `down`
   restores `gen_random_uuid()` and then drops the function. Existing v4 rows stay: v4 and v7 share
   the `uuid` column. Never edit a shipped migration.
-- Copy `INIT_TEMPLATE/.kiro/steering/` verbatim (generic, placeholders kept), including
-  `.kiro/steering/INDEX.md`, and copy `INIT_TEMPLATE/CLAUDE.md`. Fill `repo-instance.md` with the
-  target's real bounded contexts + driven ports (from `target-map.md`). Before handing off S1,
-  confirm the target contains `.kiro/steering/INDEX.md`.
+- **Steering and the one rule file.** Start from `target-map.md` § *Rules the repo already has*; without it,
+  or with an empty Decision in `plan.md` § *Rule conflicts*, stop: `NEEDS_CONTEXT`. Whatever the target has
+  now (neither rule file, one, or both), S1 ends like this:
+  - **`.kiro/steering/`**: every blueprint guide verbatim (generic, placeholders kept), and the repo's own
+    guides beside them: `repo-instance.md` with its real bounded contexts + driven ports, each guide that the
+    blueprint does not have, and a `repo-<topic>.md` for a kept rule about one layer, path or task such as
+    e2e. `INDEX.md` has a row for each of them.
+  - **`AGENTS.md`**: a real file made from `INIT_TEMPLATE/AGENTS.md`. Its intro describes this service, its
+    commands all exist here, and *Rules of this repo* holds the kept rules that every session needs. It
+    repeats no guide.
+  - **`CLAUDE.md`**: a symlink on this machine, `ln -s AGENTS.md CLAUDE.md`, made once its rules are in the
+    files above. Never `git add` it. An old `CLAUDE.md` in the target that git does not track is the only
+    copy: first `mv` it to `"$(git rev-parse --git-common-dir)/CLAUDE.md.before-migration"` and report that
+    path. One that git tracks follows its Decision: *leaves git* is `git rm --cached` plus the link, *stays*
+    leaves the file as it is and says so in the intro of `AGENTS.md`. A copy in another checkout is not
+    yours to change: report it.
+  - **`.gitignore`**: names `CLAUDE.md` (add the line when it is missing, unless the tracked file stays) and
+    never `AGENTS.md`, which you commit.
+  - **Every row of the map is accounted for**: `keep` is in its file, `covered` is copied nowhere, `conflict`
+    follows its Decision. When the old rule stays against a guide, write it in `repo-instance.md`, name the
+    guide rule it replaces, and set that file to `inclusion: always` there and in `INDEX.md`. Not in
+    `AGENTS.md`, because the steering wins over it.
+
+  A target that was migrated before already has some of this. Add what is missing and leave its own guides,
+  `INDEX.md` rows and *Rules of this repo* in place. Then run
+  `python3 <MIGRATE_DIR>/assets/structurecheck.py --target-dir <target>`: no DRIFT may be left under
+  `(contract)`. Report where each kept rule went.
 - **Lint gate** (always in S1, because the copied guides tell people to run it): when the pre-push linter
   hook or the CI `lint` job already runs this gate from a script with another name, `git mv` that script to
   `scripts/lint.sh` first, so that no second copy stays. Then copy `INIT_TEMPLATE/scripts/lint.sh` and keep

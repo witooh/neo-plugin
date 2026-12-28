@@ -20,17 +20,19 @@ not invent a placement.
 - A slice is the smallest set of moves that leaves the target **building + testing + lint-clean** on
   its own. Slice order = execution order.
 - Canonical order: **S1** cross-cutting + install the contract (`.golangci.yaml` with the target's
-  module path + `.kiro/steering/` + `CLAUDE.md`, relocate edge code, create the `internal/core/`
-  skeleton, and: when `target-map.md` flags it: bump common-lib to v2.3.0, rewrite removed APIs,
-  adopt the error catalog (**BREAKING**: error body) and UUIDv7 defaults per migrator.md) → **S2..Sn** one bounded context per slice → **S-last**
-  composition root.
+  module path + `.kiro/steering/` + the one rule file `AGENTS.md`, relocate edge code, create the
+  `internal/core/` skeleton, and: when `target-map.md` flags it: bump common-lib to v2.3.0, rewrite removed
+  APIs, adopt the error catalog (**BREAKING**: error body) and UUIDv7 defaults per migrator.md) →
+  **S2..Sn** one bounded context per slice → **S-last** composition root.
 - A slice that cannot end green is too big: split it. Respect the Analyzer's coupling notes in
   ordering (the `Depends-on` column).
 - Elaborate only the **next** unbuilt slice to path level (`old → blueprint`); keep far slices coarse
   (§6 drift containment).
 
 ## Two modes
-- **Plan (P2):** write the full slice list: every slice `pending`, S1 elaborated to path level.
+- **Plan (P2):** write the full slice list: every slice `pending`, S1 elaborated to path level. Copy each
+  `conflict` row of `target-map.md` into *Rule conflicts* with an empty Decision. Dispatched again with the
+  user's CP1 answers, fill the Decisions.
 - **Tracker-sync (after a green slice):** set that slice `Status = done`, refresh the tally + the
   updated marker, and re-elaborate the next pending slice to path level. Preserve every other row.
 

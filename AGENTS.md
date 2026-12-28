@@ -91,6 +91,8 @@ The exception is the `neo` skill. After the user confirms a card at its Gate, it
 - neo CI watcher: `bash scripts/neo-watch-mr-test.sh` (stub `glab`)
 - neo existing-work scan: `bash scripts/neo-find-existing-test.sh` (throwaway repos, stub `glab`)
 - neo commit check: `bash scripts/neo-verify-test.sh [case]...` (throwaway Go repos, stub linter; needs Go)
+- One rule file, new service: `python3 skills/init-project/assets/test_rulefiles.py` (scaffolds throwaway projects; needs git, not Go)
+- One rule file, migrated service: `python3 skills/migrate-project/assets/test_structurecheck.py` (throwaway repos; needs git)
 - Claude plugin structure: `claude plugin validate .`
 - Grok plugin structure: `grok plugin validate .`
 - Antigravity plugin structure: `agy plugin validate .` (not `--strict`: root `AGENTS.md`, the shadowed root `plugin.json`, and `hooks/hooks.json` are expected warnings)
