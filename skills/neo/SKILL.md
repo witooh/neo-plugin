@@ -52,7 +52,7 @@ On `NOT_READY`, show the `MISSING` lines and stop. Choose the worker harness fro
    bash "$SKILL/scripts/find-existing.sh" <KEY> "$WORKSPACE"
    ```
 2. Find the impacted repos from the workspace index file if there is one, and from the real code.
-3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `CLAUDE.md` or `AGENTS.md`, `CONTEXT.md`, then `docs/api/_meta.yaml` and the gateway adapters.
+3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `CLAUDE.md` or `AGENTS.md`, `CONTEXT.md`. Then read the API contract in the Go code (routes, handlers, gateway adapters) and in `bruno/`, plus `docs/api/_meta.yaml` in a repo that still has `docs/api/`.
 4. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
 5. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
 6. Set the **merge order** so that no merged repo breaks one that is already deployed.
