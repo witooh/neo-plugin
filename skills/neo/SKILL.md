@@ -151,7 +151,26 @@ bash "$SKILL/scripts/progress.sh" "$RUN"
 
 ### 6. Verify (one repo at a time, in merge order)
 
-Send the VERIFY turn. Start the next repo only after the previous worker has exited, because the stacks share ports and the Docker VM.
+Send the VERIFY turn. After the worker has exited, check its commit yourself, in the background:
+
+```bash
+bash "$SKILL/scripts/verify.sh" <worktree> <base> "$RUN/<repo>.verify" [<accepted skipped test>...]
+```
+
+In a temporary worktree it merges the commit with the latest `origin/<base>` and looks for a migration number used twice. It runs `make test` and the lint with the Makefile, lint rules, and linter of `origin/<base>`. Then it runs the old version of every test the branch edited, and breaks the changed code one point at a time to see whether a unit test notices. Start the next repo only after it has exited, because the stacks share ports and the Docker VM.
+
+It exits 0 when everything passed, 1 with a `FAIL` line, and 3 when only `JUDGE` lines remain. The report, `$RUN/<repo>.verify/report.txt`, counts only for the sha on its `COMMIT` line, so run it again after every new commit.
+
+| Line | Action |
+|---|---|
+| `FAIL skipped` | Make the test run, for example by starting the database it needs or by setting `DOCKER_HOST` to the running Docker socket. Accept it by its full name only when the reason it cannot run here has nothing to do with this change |
+| `FAIL fetch`, or a linter that did not start | Repair the environment and run again. It never counts as a pass |
+| `FAIL tests not a Go repo` | Run the repo's own validation yourself and record the command and its result |
+| Any other `FAIL` | Send FIX_REVIEW with the line and the part of its log that explains it |
+| `JUDGE gate` | The branch changed its own checks. Pass it only when the confirmed scope asks for that |
+| `JUDGE old-test` | The old test states the old behavior. Pass it only when an acceptance criterion orders the change, and cite it. When many tests fail for one cause, name the cause and look for a test it does not explain. Otherwise send FIX_REVIEW |
+| `JUDGE survived` | No unit test noticed the broken line. Open it. When a wrong value there would reach a caller, send FIX_REVIEW for a test. Pass it when the break changes nothing, or when you can cite the Docker or e2e test that covers it |
+| `JUDGE mutation` | Time ran out before the listed files were covered. Run again with a larger `NEO_MUTATION_SECONDS`, or list those files in the Report as not covered |
 
 ### 7. Review (before any push)
 
@@ -163,10 +182,9 @@ Review every repo yourself once all have passed Verify. A worker's result block 
 | Scope | Only what the Gate confirmed. No extra files or behavior |
 | Contract | Names, types, and values match across the real diffs of every repo |
 | Workflow | `workflow_loaded` names the chosen workflow's skills, and the first turn's log shows them loaded: `"name":"Skill"` calls for claude, `skill://` reads for omp. A skill injected at session start, such as using-superpowers in claude, shows in the hook output instead. pstack loads through the brief's first line |
-| Unit tests | You rerun the repo's unit-only target in the worktree and it passes |
-| Lint | You run the repo's lint yourself, limited to issues new on this branch, and it reports none. Neo: `GOTOOLCHAIN=go$(go mod edit -json | jq -r .Go) go tool -modfile=tools/golangci-lint/go.mod golangci-lint run --new-from-merge-base origin/<base> --timeout=5m`, because a Go newer than go.mod breaks the pinned linter. A lint that cannot run fails this check |
+| Tests and lint | `$RUN/<repo>.verify/report.txt` names the current `HEAD` on its `COMMIT` line and has no `FAIL` line, and you settled every `JUDGE` line as stage 6 says |
 | Independent review | A reviewer session reviewed the current `HEAD`, and you settled every finding |
-| Full and e2e tests | In `$RUN/<repo>.test.log`, line 1 equals `HEAD` and the last line is `exit=0`. For `$RUN/<repo>.e2e.log`, decide yourself which e2e case in the VERIFY turn of `worker-brief.md` fits this repo and change. A run passes by the same two lines, and when only some specs ran, they cover the risk. A `SKIPPED:` line passes only in case 1 or 4 |
+| e2e tests | Decide yourself which e2e case in the VERIFY turn of `worker-brief.md` fits this repo and change. In `$RUN/<repo>.e2e.log`, line 1 equals `HEAD` and the last line is `exit=0`, and when only some specs ran, they cover the risk. A `SKIPPED:` line passes only in case 1 or 4 |
 | Tidiness | `git status --short` is empty, the branch is correct, and no secrets or customer data are present |
 
 Run the independent review in a fresh session for every repo in every review round. Reviewers run no Docker, so all repos can review at once. Run the reviewer on your strongest model, so leave any weaker `--model` out of `NEO_WORKER_ARGS`. Confirm `git status --short` is empty, build the REVIEW brief from `worker-brief.md`, and run:
@@ -176,9 +194,15 @@ bash "$SKILL/scripts/worker.sh" run <harness> <worktree> "$RUN/<repo>.review-<ro
   "$RUN/<repo>.review-<round>.md" "$RUN/<repo>.review-<round>.jsonl"
 ```
 
-After it exits, `HEAD` must equal the reviewed sha and `git status --short` must be empty. Otherwise run `git -C <worktree> reset --hard <reviewed-sha>` and `git -C <worktree> clean -fd`, discard that review, and run it once more. Escalate if it happens again. Each finding is a claim: confirm it against the code and the rule it cites, send the confirmed ones in FIX_REVIEW, and record the rejected ones with the reason.
+After it exits, `HEAD` must equal the reviewed sha and `git status --short` must be empty. Otherwise run `git -C <worktree> reset --hard <reviewed-sha>` and `git -C <worktree> clean -fd`, discard that review, and run it once more. Escalate if it happens again. Each finding is a claim to settle by its `breaks` value:
 
-Write `$RUN/review-<repo>.md` with one row per AC (AC, code, test, verdict) and one row per reviewer finding (finding, confirmed or rejected, reason).
+| `breaks` | Action |
+|---|---|
+| An AC, `scope`, `contract`, or a rule | Confirm it against the code and the rule it cites, then send it in FIX_REVIEW |
+| `bug` | Follow the named input to the wrong result in the code, then send it in FIX_REVIEW with the input, the wrong result, and the right result. The worker proves it with a failing test first. When it comes back in `dropped`, record the reason |
+| `existing bug` | List it in the Report. It is not fixed in this merge request |
+
+Write `$RUN/review-<repo>.md` with one row per AC (AC, code, test, verdict), one row per reviewer finding (finding; confirmed, rejected, dropped, or existing; reason), and one row per accepted skipped test and `JUDGE` line (line, decision, reason).
 
 - **Rejected:** send a FIX_REVIEW turn with each finding and its `file:line`, then review again. You never fix the code yourself. Allow 3 rounds per repo.
 - **Approved:** record the full `HEAD` sha as the approved commit. A repo may publish once it and every repo sharing its contract are approved.
@@ -204,7 +228,7 @@ bash "$SKILL/scripts/watch-mr.sh" <worktree> <iid> <approved-sha>
 
 ### 10. Report (in Thai)
 
-One row per repo: MR link, pipeline result, review verdict per AC. Then the merge order and anything left undone. Merging is for the human reviewers.
+One row per repo: MR link, pipeline result, review verdict per AC. Then the merge order, the existing bugs the reviewers found, the skipped tests you accepted, the code the mutation check did not cover, and anything left undone. Merging is for the human reviewers.
 
 ## Escalation
 
@@ -227,6 +251,7 @@ One row per repo: MR link, pipeline result, review verdict per AC. Then the merg
 | "I should spell out each repo's internals in the solution" | Fix scope and contract. The worker designs the rest |
 | "The user did not pick a workflow, so I will choose one" | Ask. The workflow choice is part of the Gate |
 | "All workers report pass" | Read the diffs and logs yourself |
-| "The worker's lint passed, and design is the worker's call" | Run lint and the independent review yourself. Most Neo repos have no lint job in CI |
+| "The worker's tests and lint passed" | They can pass on uncommitted code, skipped tests, or loosened rules. Only `verify.sh` on the commit counts, and most Neo repos have no lint job in CI |
+| "The old test was outdated, so the worker updated it" | Only an acceptance criterion can order that. Cite it |
 | "The user confirmed, but I should ask again before pushing" | The Gate already covers this card and scope |
 | "The pipeline is green" | Only `watch-mr.sh` against the approved sha proves it |

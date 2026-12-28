@@ -91,10 +91,9 @@ Design and implement this repo's scope with your workflow. Then run gofmt, go bu
 
 ```text
 TURN: VERIFY
-You have the Docker stack to yourself for this turn. Commit everything first so the logs below describe the final commit. If you change code during this turn, commit and repeat the steps below.
+You have the Docker stack to yourself for this turn. Commit everything first so the log below describes the final commit. If you change code during this turn, commit and repeat the steps below.
 
-Run the repo's full test suite and save the evidence:
-{ git rev-parse HEAD; make test; echo "exit=$?"; } 2>&1 | tee <run-dir>/<repo>.test.log
+Run the repo's full test suite, make test, and fix what fails. The reviewer then checks your commit in a clean checkout merged with the latest base, with the lint rules of the base, and lists every skipped test.
 
 Then write <run-dir>/<repo>.e2e.log. Read .gitlab-ci.yml to see what CI does with e2e on a merge request into <base>, and take the first case that fits:
 
@@ -118,10 +117,12 @@ Tear down whether the run passed or failed: run the repo's compose-down target, 
 TURN: FIX_REVIEW
 The reviewer rejected this commit. Fix every finding, add or correct the tests that should have caught it, and commit. Do not push.
 
+For a finding marked "bug", first write a test that uses its input, and see it fail because of that bug. Then fix the code. If no test can make the bug show, change nothing for that finding and add it to the RESULT line: "dropped":[{"finding":"","reason":""}].
+
 FINDINGS
 <findings with AC and file:line>
 
-Then repeat the TURN: VERIFY steps so both logs describe the new commit.
+Then repeat the TURN: VERIFY steps so the e2e log describes the new commit.
 ```
 
 ## REVIEW
@@ -147,11 +148,15 @@ HOW TO REVIEW
 1. Read git diff origin/<base>...<reviewed-sha> and the code around every change.
 2. Find the guidance that covers each changed path: .kiro/steering/*.md (INDEX.md lists which guide covers which path; without INDEX.md, use a table at the end of structure.md or each guide's fileMatchPattern), CONVENTION.md, CLAUDE.md or AGENTS.md, and CONTEXT.md. Read each of those files in full. For a change to an API, also read its Go code and its request in bruno/, plus docs/api/_meta.yaml if this repo still has docs/api/.
 3. Check every changed line against every rule in that guidance.
-4. Report a finding only when the change breaks an acceptance criterion, goes outside the scope, breaks the contract, or breaks a written rule in the guidance. Cite the code file:line and what it breaks: the AC id, "scope", "contract", or the rule's file:line.
+4. Look for bugs in every changed function, query, and mapping. Follow these through to the result: a value on each side of every boundary, an empty or missing value, a failed call, and a repeated or concurrent call.
+5. Report a finding only when it is one of these. Cite the code file:line and what it breaks:
+   - The change breaks an acceptance criterion, goes outside the scope, breaks the contract, or breaks a written rule in the guidance. "breaks" is the AC id, "scope", "contract", or the rule's file:line.
+   - The changed code has a bug, and you can name the input or state that reaches it, the wrong result, and the right result. "breaks" is "bug".
+   - Code that this change did not touch has a bug, and you can name the same three facts. "breaks" is "existing bug".
 
 RESULT
 End with this JSON as the final line:
-{"status":"done|blocked","repo":"<repo>","commit":"<reviewed-sha>","findings":[{"file":"","line":0,"breaks":"","detail":""}],"blocked_reason":""}
+{"status":"done|blocked","repo":"<repo>","commit":"<reviewed-sha>","findings":[{"file":"","line":0,"breaks":"","input":"","wrong_result":"","right_result":"","detail":""}],"blocked_reason":""}
 ```
 
 ## PUBLISH
