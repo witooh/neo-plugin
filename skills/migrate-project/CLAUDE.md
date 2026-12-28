@@ -24,7 +24,7 @@ completeness). Per-target state is a resumable markdown plan at `<target>/docs/m
 
 - **The blueprint is REUSED from `init-project`, never duplicated here.** The target-structure
   contract is `INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template` (its `.kiro/steering/`
-  guides + `.golangci.yaml` + `CLAUDE.md`). This skill ships **no copy** of the steering. When
+  guides + `.golangci.yaml` + `AGENTS.md`). This skill ships **no copy** of the steering. When
   `account-service`'s conventions change, refresh **init-project's** template (its
   `references/init-project-guide.md` § "Refreshing the snapshot"): `migrate-project` needs no edit.
   This is a **runtime cross-skill dependency**: `migrate-project` requires `init-project` to be
@@ -48,7 +48,11 @@ completeness). Per-target state is a resumable markdown plan at `<target>/docs/m
   same habit as the api-doc L1 scripts): build a tiny CONFORMS tree, apply one defect at a time,
   confirm each is caught + the baseline still CONFORMS. It must also run **CONFORMS on
   `account-service`** (the blueprint itself) and **DRIFT on a pre-migration target**: those two real
-  runs are the regression guard.
+  runs are the regression guard. (`account-service` still has an older contract, so today it shows DRIFT
+  under `(contract)` only.) The rule-file check is `rule_file_problems()` in init-project's `initcheck.py`,
+  imported from there. `assets/test_structurecheck.py` and init-project's `assets/test_rulefiles.py` test it.
+- **The repo's own rules survive S1.** `migrator.md` § *Steering and the one rule file* owns the end state,
+  `analyzer.md` step 6 owns the list of old rules, and CP1 owns the conflicts. Other files point there.
 - **Behavior preservation is the prime directive.** Every slice is `done` only when the **existing**
   tests + build + golangci stay green (`migration-tracking.md` §3). A deleted/disabled test to make a
   slice pass is a defect, not a pass: the Verifier and the L2 Reviewer both flag it. The single
