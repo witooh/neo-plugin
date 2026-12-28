@@ -244,15 +244,16 @@ old_test_does_not_compile() {
   commit; own_checks_pass; verify
   say 'says that the old tests cannot run' '[ $code = 3 ] && has "^JUDGE +old-test .*fee.*compile"'
 }
-weak_test() {
-  echo '
+add_rebate() { echo '
 func Rebate(amount int) int {
 	if amount > 1000 {
 		return amount / 10
 	}
 	return 0
-}' >> fee/fee.go
-  echo 'package fee
+}' >> fee/fee.go; }
+make_runs() { on_base <<<"printf 'test:\n\t@$1 ./...\n' > Makefile"; git fetch -q; git reset -q --hard origin/develop; }
+weak_test() {
+  add_rebate; echo 'package fee
 
 import "testing"
 
@@ -264,6 +265,97 @@ func TestRebate(t *testing.T) {
   verify; say 'lists the broken line that no test noticed' '[ $code = 3 ] && has "^JUDGE +survived fee/fee.go in Rebate: line 12 .*; line 13 "'
   say 'asks only about the broken lines when the time was enough' '[ "$(grep -c "^JUDGE" <<<"$out")" = 1 ] && has "^PASS +mutation .* [1-9][0-9]* survived"'
   say 'lists only lines of this change' '! has " in Fee: "'
+}
+weak_test_that_needs_env() {
+  make_runs "FEE_STORE=memory go test -count=1"; add_rebate; echo 'package fee
+
+import (
+	"os"
+	"testing"
+)
+
+func TestRebate(t *testing.T) {
+	if os.Getenv("FEE_STORE") == "" {
+		t.Fatal("FEE_STORE is not set")
+	}
+	Rebate(2000)
+	Rebate(1)
+}' > fee/rebate_test.go
+  commit; own_checks_pass; verify
+  say 'does not count a test that always fails as one that noticed' '[ $code = 3 ] && has "^JUDGE +mutation broke 0 of 5 points .* 0 survived"'
+  say 'names the file and the reason' 'has "^JUDGE +mutation .*demo.test/fees/fee .*unbroken code \(TestRebate failed\): fee/fee.go \(5\)"'
+  say 'keeps the output of the failed test' 'grep -q "FEE_STORE is not set" "$work/out/$name/mutation.log"'
+  FEE_STORE=memory verify; say 'lists the broken lines once the variable is set' '[ $code = 3 ] && has "^JUDGE +survived fee/fee.go in Rebate: " && has "^PASS +mutation broke 5 points .* 5 survived"'
+}
+weak_test_that_times_out() {
+  make_runs "FEE_CLOCK=fake go test -count=1"; add_rebate; echo 'package fee
+
+import (
+	"os"
+	"testing"
+	"time"
+)
+
+func TestRebate(t *testing.T) {
+	if os.Getenv("FEE_CLOCK") == "" {
+		time.Sleep(time.Minute)
+	}
+	Rebate(2000)
+	Rebate(1)
+}' > fee/rebate_test.go
+  commit; own_checks_pass; verify
+  say 'does not count a timeout as a test that noticed' '[ $code = 3 ] && has "^JUDGE +mutation broke 0 of 5 points .* 0 survived"'
+  say 'names the file and the reason' 'has "^JUDGE +mutation .*demo.test/fees/fee .*unbroken code \(timed out after 30s\): fee/fee.go \(5\)"'
+}
+weak_test_that_needs_a_tag() {
+  make_runs "go test -count=1 -tags=fake"; add_rebate; echo '//go:build fake
+
+package fee
+
+const large = 2000' > fee/large_test.go; echo 'package fee
+
+import "testing"
+
+func TestRebate(t *testing.T) { Rebate(large) }' > fee/rebate_test.go
+  commit; own_checks_pass; verify
+  say 'does not pass when the tests do not compile without the tag' '[ $code = 3 ] && has "^JUDGE +mutation broke 0 of 5 points .*demo.test/fees/fee .*unbroken code \(does not compile\): fee/fee.go \(5\)"'
+}
+importers_that_need_env() {
+  make_runs "FEE_STORE=memory go test -count=1"; add_rebate; mkdir audit store; echo 'package audit
+
+import (
+	"os"
+	"testing"
+
+	"demo.test/fees/fee"
+)
+
+func TestAudit(t *testing.T) {
+	if os.Getenv("FEE_STORE") == "" {
+		t.Fatal("FEE_STORE is not set")
+	}
+	fee.Rebate(2000)
+}' > audit/audit_test.go; echo 'package store
+
+import (
+	"log"
+	"os"
+	"testing"
+
+	"demo.test/fees/fee"
+)
+
+func TestMain(m *testing.M) {
+	if os.Getenv("FEE_STORE") == "" {
+		log.Fatal("FEE_STORE is not set")
+	}
+	os.Exit(m.Run())
+}
+
+func TestSave(t *testing.T) { fee.Rebate(2000) }' > store/store_test.go
+  commit; own_checks_pass; GOFLAGS=-p=1 verify
+  say 'lists the lines that the working tests did not notice' '[ $code = 3 ] && has "^JUDGE +survived fee/fee.go in Rebate: "'
+  say 'names each package that could not check them, with its own reason' 'has "^JUDGE +mutation broke 5 of 5 points .* 5 survived; .*demo.test/fees/audit .*unbroken code \(TestAudit failed\): fee/fee.go \(5\); .*demo.test/fees/store .*unbroken code \(stopped before any test failed\): fee/fee.go \(5\)$"'
 }
 code_without_tests() {
   mkdir other; echo 'package other
@@ -305,7 +397,7 @@ base_unreachable() {
   leaves_no_trace
 }
 
-cases=${*:-good_change uncommitted_code skipped_test package_that_leaves_early loosened_rules loosened_script loosened_rules_without_lint_script pinned_linter lint_cannot_run same_migration_number same_migration_number_on_an_open_branch wrong_code_with_edited_test deleted_test old_test_does_not_compile weak_test code_without_tests time_limit conflict broken_only_after_merge base_unreachable}
+cases=${*:-good_change uncommitted_code skipped_test package_that_leaves_early loosened_rules loosened_script loosened_rules_without_lint_script pinned_linter lint_cannot_run same_migration_number same_migration_number_on_an_open_branch wrong_code_with_edited_test deleted_test old_test_does_not_compile weak_test weak_test_that_needs_env weak_test_that_times_out weak_test_that_needs_a_tag importers_that_need_env code_without_tests time_limit conflict broken_only_after_merge base_unreachable}
 for name in $cases; do (start "$name"; "$name") > "$work/out/$name.txt" 2>&1 & while [ "$(jobs -rp | wc -l)" -ge 4 ]; do sleep 0.2; done; done; wait
 for name in $cases; do cat "$work/out/$name.txt"; done | tee "$work/all.txt"
 fails=$(grep -c '^FAIL' "$work/all.txt"); passed=$(grep -c '^ok' "$work/all.txt")

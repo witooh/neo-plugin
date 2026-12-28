@@ -30,6 +30,7 @@ type point struct {
 	file, function, change string
 	line, start, end       int
 	replacement            string
+	own, importers         []string
 	result                 string
 }
 
@@ -40,16 +41,20 @@ type pkg struct {
 }
 
 const (
-	noticed  = "noticed"
-	survived = "survived"
-	invalid  = "invalid"
-	untested = "untested"
+	noticed   = "noticed"
+	survived  = "survived"
+	invalid   = "invalid"
+	untested  = "untested"
+	unchecked = "unchecked"
 )
 
 var (
 	generated = regexp.MustCompile(`(?m)^// Code generated .* DO NOT EDIT\.$`)
 	hunk      = regexp.MustCompile(`^@@ -\S+ \+(\d+)(?:,(\d+))? @@`)
 	logging   = regexp.MustCompile(`(?i)^(slog|log|logger|logx|zap)\b`)
+	outcome   = regexp.MustCompile(`^(?:(ok  )|FAIL)\t(\S+)(.*failed\])?`)
+	failure   = regexp.MustCompile(`^--- FAIL: (\S+)`)
+	timeout   = regexp.MustCompile(`^panic: test (timed out after \S+)`)
 	swaps     = map[token.Token]token.Token{
 		token.EQL: token.NEQ, token.NEQ: token.EQL,
 		token.LSS: token.LEQ, token.LEQ: token.LSS, token.GTR: token.GEQ, token.GEQ: token.GTR,
@@ -67,8 +72,8 @@ func main() {
 		return
 	}
 	start := time.Now()
-	runAll(points, time.Duration(seconds)*time.Second)
-	print(points, time.Since(start))
+	failing := runAll(points, time.Duration(seconds)*time.Second)
+	print(points, failing, time.Since(start))
 }
 
 func check(err error) {
@@ -208,12 +213,21 @@ func spread(points []*point) []*point {
 	return points
 }
 
-func runAll(points []*point, limit time.Duration) {
+// runAll sets the result of every point it has time for, and returns the packages whose tests cannot notice a break.
+func runAll(points []*point, limit time.Duration) map[string]string {
 	root, err := os.Getwd()
 	check(err)
 	packages := listPackages()
+	all := map[string]bool{}
+	for _, p := range points {
+		p.own, p.importers = testers(filepath.Dir(filepath.Join(root, p.file)), packages)
+		for _, name := range append(p.own, p.importers...) {
+			all[name] = true
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
+	failing := baseline(ctx, keys(all))
 	work := make(chan *point)
 	var workers sync.WaitGroup
 	for range max(1, runtime.NumCPU()/2) {
@@ -221,7 +235,7 @@ func runAll(points []*point, limit time.Duration) {
 		go func() {
 			defer workers.Done()
 			for p := range work {
-				p.result = run(ctx, root, p, packages)
+				p.result = run(ctx, root, p, failing)
 			}
 		}()
 	}
@@ -232,6 +246,44 @@ func runAll(points []*point, limit time.Duration) {
 	}
 	close(work)
 	workers.Wait()
+	return failing
+}
+
+// baseline runs the tests on the unbroken code and returns the packages that do not pass, each with the reason.
+// It leaves out -failfast, which would stop the other packages at the first failure.
+func baseline(ctx context.Context, packages []string) map[string]string {
+	failing := map[string]string{}
+	if len(packages) == 0 {
+		return failing
+	}
+	for _, name := range packages {
+		failing[name] = "no result"
+	}
+	out, err := goTest(ctx, packages...)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "go test -short on the unbroken code:\n%s", out)
+	}
+	var reasons []string
+	for _, line := range strings.Split(string(out), "\n") {
+		if match := failure.FindStringSubmatch(line); match != nil {
+			reasons = append(reasons, match[1]+" failed")
+		} else if match := timeout.FindStringSubmatch(line); match != nil {
+			reasons = []string{match[1]}
+		} else if match := outcome.FindStringSubmatch(line); match != nil {
+			switch {
+			case match[1] != "":
+				delete(failing, match[2])
+			case match[3] != "":
+				failing[match[2]] = "does not compile"
+			case len(reasons) == 0:
+				failing[match[2]] = "stopped before any test failed"
+			default:
+				failing[match[2]] = strings.Join(reasons, ", ")
+			}
+			reasons = nil
+		}
+	}
+	return failing
 }
 
 func listPackages() []pkg {
@@ -274,12 +326,15 @@ func testers(dir string, packages []pkg) (own, importers []string) {
 	return own, importers
 }
 
-func run(ctx context.Context, root string, p *point, packages []pkg) string {
-	path := filepath.Join(root, p.file)
-	own, importers := testers(filepath.Dir(path), packages)
-	if len(own)+len(importers) == 0 {
+func run(ctx context.Context, root string, p *point, failing map[string]string) string {
+	if len(p.own)+len(p.importers) == 0 {
 		return untested
 	}
+	own, importers := passing(p.own, failing), passing(p.importers, failing)
+	if len(own)+len(importers) == 0 {
+		return unchecked
+	}
+	path := filepath.Join(root, p.file)
 	dir, err := os.MkdirTemp("", "neo-mutate")
 	check(err)
 	defer os.RemoveAll(dir)
@@ -301,12 +356,25 @@ func run(ctx context.Context, root string, p *point, packages []pkg) string {
 	return survived
 }
 
-func test(ctx context.Context, overlay string, packages []string) string {
-	args := append([]string{"test", "-overlay", overlay, "-short", "-count=1", "-failfast", "-vet=off", "-timeout=30s"}, packages...)
-	command := exec.CommandContext(ctx, "go", args...)
+func passing(packages []string, failing map[string]string) []string {
+	var names []string
+	for _, name := range packages {
+		if failing[name] == "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func goTest(ctx context.Context, args ...string) ([]byte, error) {
+	command := exec.CommandContext(ctx, "go", append([]string{"test", "-short", "-count=1", "-vet=off", "-timeout=30s"}, args...)...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	out, err := command.CombinedOutput()
+	return command.CombinedOutput()
+}
+
+func test(ctx context.Context, overlay string, packages []string) string {
+	out, err := goTest(ctx, append([]string{"-overlay", overlay, "-failfast"}, packages...)...)
 	switch {
 	case ctx.Err() != nil:
 		return ""
@@ -318,9 +386,10 @@ func test(ctx context.Context, overlay string, packages []string) string {
 	return noticed
 }
 
-func print(points []*point, took time.Duration) {
+func print(points []*point, failing map[string]string, took time.Duration) {
 	counts := map[string]int{}
-	left := map[string]int{}
+	late := map[string]int{}
+	blind := map[string]map[string]int{}
 	var places []string
 	missed := map[string][]string{}
 	sort.SliceStable(points, func(a, b int) bool {
@@ -330,8 +399,18 @@ func print(points []*point, took time.Duration) {
 		counts[p.result]++
 		switch p.result {
 		case "":
-			left[p.file]++
-		case untested, survived:
+			late[p.file]++
+		case unchecked, survived:
+			for _, name := range append(p.own, p.importers...) {
+				if failing[name] != "" {
+					if blind[name] == nil {
+						blind[name] = map[string]int{}
+					}
+					blind[name][p.file]++
+				}
+			}
+		}
+		if p.result == untested || p.result == survived {
 			place := p.file + " in " + p.function
 			if missed[place] == nil {
 				places = append(places, place)
@@ -346,17 +425,28 @@ func print(points []*point, took time.Duration) {
 		fmt.Printf("JUDGE survived %s: %s\n", place, strings.Join(missed[place], "; "))
 	}
 	total := len(points) - counts[invalid]
-	done := total - counts[""]
+	done := total - counts[""] - counts[unchecked]
 	alive := counts[survived] + counts[untested]
-	if counts[""] > 0 {
-		var files []string
-		for _, file := range keys(left) {
-			files = append(files, fmt.Sprintf("%s (%d)", file, left[file]))
-		}
-		fmt.Printf("JUDGE mutation broke %d of %d points in %.0fs with go test -short, %d survived; not covered in the time limit: %s\n", done, total, took.Seconds(), alive, strings.Join(files, ", "))
+	var gaps string
+	if len(late) > 0 {
+		gaps += "; not covered in the time limit: " + list(late)
+	}
+	for _, name := range keys(blind) {
+		gaps += fmt.Sprintf("; not checked by %s because it does not pass on the unbroken code (%s): %s", name, failing[name], list(blind[name]))
+	}
+	if gaps != "" {
+		fmt.Printf("JUDGE mutation broke %d of %d points in %.0fs with go test -short, %d survived%s\n", done, total, took.Seconds(), alive, gaps)
 		return
 	}
 	fmt.Printf("PASS mutation broke %d points in %.0fs with go test -short, %d survived\n", total, took.Seconds(), alive)
+}
+
+func list(files map[string]int) string {
+	var names []string
+	for _, file := range keys(files) {
+		names = append(names, fmt.Sprintf("%s (%d)", file, files[file]))
+	}
+	return strings.Join(names, ", ")
 }
 
 func keys[V any](values map[string]V) []string {

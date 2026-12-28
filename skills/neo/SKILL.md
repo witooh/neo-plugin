@@ -157,7 +157,7 @@ Send the VERIFY turn. After the worker has exited, check its commit yourself, in
 bash "$SKILL/scripts/verify.sh" <worktree> <base> "$RUN/<repo>.verify" [<accepted skipped test>...]
 ```
 
-In a temporary worktree it merges the commit with the latest `origin/<base>` and looks for a migration number used twice. It runs `make test` and the lint with the Makefile, lint rules, and linter of `origin/<base>`. Then it runs the old version of every test the branch edited, and breaks the changed code one point at a time to see whether a unit test notices. Start the next repo only after it has exited, because the stacks share ports and the Docker VM.
+In a temporary worktree it merges the commit with the latest `origin/<base>` and looks for a migration number used twice. It runs `make test` and the lint with the Makefile, lint rules, and linter of `origin/<base>`. Then it runs the old version of every test the branch edited, and breaks the changed code one point at a time to see whether a unit test that passes on the unbroken code notices. Start the next repo only after it has exited, because the stacks share ports and the Docker VM.
 
 It exits 0 when everything passed, 1 with a `FAIL` line, and 3 when only `JUDGE` lines remain. The report, `$RUN/<repo>.verify/report.txt`, counts only for the sha on its `COMMIT` line, so run it again after every new commit.
 
@@ -170,7 +170,8 @@ It exits 0 when everything passed, 1 with a `FAIL` line, and 3 when only `JUDGE`
 | `JUDGE gate` | The branch changed its own checks. Pass it only when the confirmed scope asks for that |
 | `JUDGE old-test` | The old test states the old behavior. Pass it only when an acceptance criterion orders the change, and cite it. When many tests fail for one cause, name the cause and look for a test it does not explain. Otherwise send FIX_REVIEW |
 | `JUDGE survived` | No unit test noticed the broken line. Open it. When a wrong value there would reach a caller, send FIX_REVIEW for a test. Pass it when the break changes nothing, or when you can cite the Docker or e2e test that covers it |
-| `JUDGE mutation` | Time ran out before the listed files were covered. Run again with a larger `NEO_MUTATION_SECONDS`, or list those files in the Report as not covered |
+| `JUDGE mutation ... not covered in the time limit` | Run again with a larger `NEO_MUTATION_SECONDS`, or list those files in the Report as not covered |
+| `JUDGE mutation ... does not pass on the unbroken code` | Those tests fail under a plain `go test -short`, so they say nothing about the listed files. `mutation.log` beside the report shows why. When they need a variable that the Makefile sets, set it for `verify.sh` and run again. Otherwise list those files in the Report as not covered |
 
 ### 7. Review (before any push)
 
