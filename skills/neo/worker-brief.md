@@ -115,9 +115,11 @@ Tear down whether the run passed or failed: run the repo's compose-down target, 
 
 ```text
 TURN: FIX_REVIEW
-The reviewer rejected this commit. Fix every finding, add or correct the tests that should have caught it, and commit. Do not push.
+The review of this commit left the findings below. Fix every finding, add or correct the tests that should have caught it, and commit. Do not push.
 
 For a finding marked "bug", first write a test that uses its input, and see it fail because of that bug. Then fix the code. If no test can make the bug show, change nothing for that finding and add it to the RESULT line: "dropped":[{"finding":"","reason":""}].
+
+A finding marked "existing bug" was there before your change. The user has added it to your scope, so fix it on this branch by the same rule as a "bug".
 
 FINDINGS
 <findings with AC and file:line>
@@ -152,11 +154,11 @@ HOW TO REVIEW
 5. Report a finding only when it is one of these. Cite the code file:line and what it breaks:
    - The change breaks an acceptance criterion, goes outside the scope, breaks the contract, or breaks a written rule in the guidance. "breaks" is the AC id, "scope", "contract", or the rule's file:line.
    - The changed code has a bug, and you can name the input or state that reaches it, the wrong result, and the right result. "breaks" is "bug".
-   - Code that this change did not touch has a bug, and you can name the same three facts. "breaks" is "existing bug".
+6. A bug in code that this change did not touch does not count against the change. List it in "existing_bugs", never in "findings", with the same three facts and the size of its fix. "fix_size" is "small" when the fix is a few lines in this repo and changes no migration, API, event, or other repo. Otherwise it is "large". Say in "detail" what the fix has to change.
 
 RESULT
 End with this JSON as the final line:
-{"status":"done|blocked","repo":"<repo>","commit":"<reviewed-sha>","findings":[{"file":"","line":0,"breaks":"","input":"","wrong_result":"","right_result":"","detail":""}],"blocked_reason":""}
+{"status":"done|blocked","repo":"<repo>","commit":"<reviewed-sha>","findings":[{"file":"","line":0,"breaks":"","input":"","wrong_result":"","right_result":"","detail":""}],"existing_bugs":[{"file":"","line":0,"input":"","wrong_result":"","right_result":"","fix_size":"small|large","detail":""}],"blocked_reason":""}
 ```
 
 ## PUBLISH
@@ -165,7 +167,7 @@ End with this JSON as the final line:
 TURN: PUBLISH
 The reviewer approved commit <approved-sha>. Confirm HEAD equals that commit. If it differs, end with status "blocked".
 
-Push this branch to origin. If merge request !<existing-iid> is already open for this branch, the push updates it and you are done. Otherwise write the description to <run-dir>/<repo>.mr.md using the neo gitlab skill's format, with a "JIRA: <KEY>" line and an honest AC coverage table, then run:
+Push this branch to origin. If merge request !<existing-iid> is already open for this branch, the push updates it and you are done. Otherwise write the description to <run-dir>/<repo>.mr.md using the neo gitlab skill's format, with a "JIRA: <KEY>" line, an honest AC coverage table, and each existing bug the user added to the scope, then run:
 
 glab mr create --source-branch <branch> --target-branch <base> --remove-source-branch --squash-before-merge --title "<title>" --description-file <run-dir>/<repo>.mr.md --yes
 
