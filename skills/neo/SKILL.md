@@ -58,10 +58,15 @@ On `NOT_READY`, show the `MISSING` lines and stop. Choose the worker harness fro
 2. Find the impacted repos from the workspace index file if there is one, and from the real code.
 3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `AGENTS.md`, `CLAUDE.md` (skip it when it is a symlink to `AGENTS.md`), `CONTEXT.md`. Then read the API contract in the Go code (routes, handlers, gateway adapters) and in `bruno/`, plus `docs/api/_meta.yaml` in a repo that still has `docs/api/`.
 4. Write one **example** per AC: the input, what `origin/<base>` does now (`file:line`), what it must do, and the source of that "must": the card, its AC, or a written spec. Current code shows what happens now, never what is right. If every example already holds, the work is done and the Gate is the short report below.
-5. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
-6. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
-7. Set the **merge order** so that no merged repo breaks one that is already deployed.
-8. Apply these conditions:
+5. **Check each AC** while you write its example. A gap or a mistake in the card is cheapest to fix now. Look in the specs and the code for the answer, and take two kinds of finding to the Gate:
+   - **Incomplete:** the example needs something that the card does not say, such as an input, a limit, who the caller is, or the expected result. Check the edges too: exactly at a limit, a zero, negative, or missing value, and each way the work can fail.
+   - **Conflict:** the AC contradicts a written spec, a contract that another repo reads, or what the code does now, and the card does not order that change. An AC that says how the system already works is a claim to check in the code. Cite both sides, with the spec's heading or `file:line`.
+
+   Never edit the card. Its reporter decides what it says.
+6. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
+7. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
+8. Set the **merge order** so that no merged repo breaks one that is already deployed.
+9. Apply these conditions:
 
 | Condition | Handling |
 |---|---|
@@ -75,9 +80,9 @@ Send the user one message, in Thai, with these parts in this order. Leave out a 
 
 1. **Card:** if it is not the user's card, or its status says it is still being discussed or blocked, one line with its assignee and status. What happens to that card is its owner's decision.
 2. **Plan:** the scope per repo, each AC with its example and repo, the contract, the merge order, existing work with its options, and risks. State that workers run with full permissions in their own worktrees.
-3. **Decided for you:** each small choice you made, with its reason.
+3. **Decided for you:** each small choice you made, with its reason. It includes what happens at every edge that the card leaves open.
 4. **For other teams:** each question that only another team can answer, who to ask, and what the plan assumes until they do.
-5. **Questions:** one numbered list with everything the user must decide. A question belongs here only when a wrong guess would break the work and the card, the specs, and the code cannot answer it, such as two ACs that contradict each other. Leaving an AC out of the plan is always a question. Give each one your draft answer, so that a yes accepts them all.
+5. **Questions:** one numbered list with everything the user must decide. A question belongs here only when a wrong guess would break the work and the card, the specs, and the code cannot answer it, such as two ACs that contradict each other. Three things are always a question: a conflict from stage 2, even when another team must settle it, leaving an AC out of the plan, and delivering an AC differently from its text. Give each one your draft answer, so that a yes accepts them all. When no source gives a business value, such as a limit or a rate, the draft names who to ask and what the plan does until then, never a number of your own.
 
 **Work already done.** When every example already holds, send only the Card line and a short report: the commit, MR, and card that did it, the evidence per AC, and what you did not check, such as whether it is deployed. Then stop. There is nothing to confirm, so ask nothing.
 
