@@ -26,11 +26,11 @@ RUN=$WORKSPACE/.neo/runs/<KEY>
 
 If the workspace instructions make the root session read-only, this skill is the sanctioned exception. Deliver through workers, so the user never has to open a session per repo.
 
-The user's confirmation at the Gate is their explicit instruction to commit, push, and open MRs for that card and scope. It is the only approval you request.
+The user's confirmation at the Gate is their explicit instruction to commit, push, and open MRs for that card and scope. The only other thing you ask them to approve is adding an existing bug to that scope (stage 7).
 
 ## Stages
 
-Stop for the user at exactly three points: the Gate, an Escalation, and the final Report.
+Stop for the user at exactly four points: the Gate, the question about existing bugs at the end of Review, an Escalation, and the final Report.
 
 ### 0. Preflight
 
@@ -200,12 +200,24 @@ After it exits, `HEAD` must equal the reviewed sha and `git status --short` must
 |---|---|
 | An AC, `scope`, `contract`, or a rule | Confirm it against the code and the rule it cites, then send it in FIX_REVIEW |
 | `bug` | Follow the named input to the wrong result in the code, then send it in FIX_REVIEW with the input, the wrong result, and the right result. The worker proves it with a failing test first. When it comes back in `dropped`, record the reason |
-| `existing bug` | List it in the Report. It is not fixed in this merge request |
 
-Write `$RUN/review-<repo>.md` with one row per AC (AC, code, test, verdict), one row per reviewer finding (finding; confirmed, rejected, dropped, or existing; reason), and one row per accepted skipped test and `JUDGE` line (line, decision, reason).
+Write `$RUN/review-<repo>.md` with one row per AC (AC, code, test, verdict), one row per reviewer finding (finding; confirmed, rejected, or dropped; reason), one row per existing bug (bug, size, your recommendation, the user's answer), and one row per accepted skipped test and `JUDGE` line (line, decision, reason).
 
 - **Rejected:** send a FIX_REVIEW turn with each finding and its `file:line`, then review again. You never fix the code yourself. Allow 3 rounds per repo.
 - **Approved:** record the full `HEAD` sha as the approved commit. A repo may publish once it and every repo sharing its contract are approved.
+
+**Existing bugs.** The reviewer lists a bug that was there before the change in `existing_bugs`. It never makes the review fail, and the user decides, bug by bug, whether it is fixed in this merge request or separately. Follow each input to the wrong result in the code first, and drop a bug that is not real. When every repo is approved and before the first PUBLISH, ask about all of them in one message, in Thai, with your question tool if you have one. For each bug give:
+
+1. The `file:line`, the input, the wrong result, and the right result.
+2. The size of the fix and what it has to change.
+3. Your recommendation: this merge request when the fix is small, separately when it is large.
+
+Then wait for the answer. Ask once per bug, so the answer still stands when a later review reports the same bug.
+
+- **This merge request:** add the bug to the confirmed scope, and name it in the next REVIEW brief. Send it in a FIX_REVIEW turn marked `existing bug`, so the worker proves it with a failing test first. Then run `verify.sh` and a new review on the new commit. This does not use up one of the 3 rounds.
+- **Separately:** change nothing, and list it in the Report.
+
+A bug found after the merge request is open goes in the Report with the same question.
 
 ### 8. Publish (in merge order)
 
@@ -228,7 +240,7 @@ bash "$SKILL/scripts/watch-mr.sh" <worktree> <iid> <approved-sha>
 
 ### 10. Report (in Thai)
 
-One row per repo: MR link, pipeline result, review verdict per AC. Then the merge order, the existing bugs the reviewers found, the skipped tests you accepted, the code the mutation check did not cover, and anything left undone. Merging is for the human reviewers.
+One row per repo: MR link, pipeline result, review verdict per AC. Then the merge order, each existing bug with the user's answer, the skipped tests you accepted, the code the mutation check did not cover, and anything left undone. Merging is for the human reviewers.
 
 ## Escalation
 
@@ -253,5 +265,6 @@ One row per repo: MR link, pipeline result, review verdict per AC. Then the merg
 | "All workers report pass" | Read the diffs and logs yourself |
 | "The worker's tests and lint passed" | They can pass on uncommitted code, skipped tests, or loosened rules. Only `verify.sh` on the commit counts, and most Neo repos have no lint job in CI |
 | "The old test was outdated, so the worker updated it" | Only an acceptance criterion can order that. Cite it |
+| "This bug is outside the change, so it needs its own card" or "it is one line, so I will include it" | The user decides that for each bug. Ask, with your recommendation |
 | "The user confirmed, but I should ask again before pushing" | The Gate already covers this card and scope |
 | "The pipeline is green" | Only `watch-mr.sh` against the approved sha proves it |
