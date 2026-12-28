@@ -322,7 +322,7 @@ request docs:, and settle each brunocheck NOTE below with check 12 (K10) or 13 (
 <paste every brunocheck NOTE line from L1>
 
 ## Project conventions
-CLAUDE.md (the relevant section)
+AGENTS.md, or CLAUDE.md when the repo has no AGENTS.md (the relevant section)
 
 End with Status: DONE | DONE_WITH_CONCERNS | BLOCKED
 ```

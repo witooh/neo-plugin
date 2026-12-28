@@ -40,7 +40,7 @@ docs: |-
 | Key | Required | Notes |
 |-----|----------|-------|
 | `opencollection` | yes | Schema version. Always `1.0.0` for this skill. |
-| `info.name` | yes | Display name shown in Bruno UI. Use the service name from `CLAUDE.md`. |
+| `info.name` | yes | Display name shown in Bruno UI. Use the service name from `AGENTS.md` or `CLAUDE.md`. |
 | `docs` | yes | The service-level contract: `## Overview`, optional `## Field Information`, required `## Error Response Body` and `## Common Error Responses` (K11). Layout in [`docs-template.md`](docs-template.md). |
 | `bundled` | no | `false` for multi-file collections (always false for this skill). |
 | `extensions.bruno.ignore` | no | Path globs Bruno's runner skips. Default to `node_modules` + `.git`. |
