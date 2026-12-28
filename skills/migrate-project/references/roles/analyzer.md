@@ -8,8 +8,8 @@ Produce `<target>/docs/migration/target-map.md` (shape: `<MIGRATE_DIR>/reference
 to the blueprint. The Mapper turns your map into the slice plan: be accurate, not exhaustive.
 
 ## Read the blueprint first
-Read `INIT_TEMPLATE/.kiro/steering/structure.md`: the canonical layout + the inward-only dependency
-rule. That is the shape the target must reach; you measure the gap against it. (`INIT_TEMPLATE` =
+Read `INIT_TEMPLATE/.kiro/steering/structure.md`: the layers + the inward-only dependency rule. The
+folder tree inside each layer is in that layer's guide (`INDEX.md` lists them). That is the shape the target must reach; you measure the gap against it. (`INIT_TEMPLATE` =
 `<MIGRATE_DIR>/../init-project/assets/template`.)
 
 ## What to capture (read the target with Glob / Grep / read-only Bash)
