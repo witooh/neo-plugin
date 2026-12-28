@@ -79,10 +79,12 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
   test can fix the time, the ids and the input.
 - **`pkg` imports nothing from `internal` or `config`.**
 - **`logger.Fatal` and `logger.Panic` stay in `cmd`.**
-- **Errors are handled:** no ignored error, and `errors.Is` / `errors.As` instead of `==` or a type
-  assertion.
-- **A `//nolint` names its linter and says why:** `//nolint:errcheck // <reason>`. One that no longer hides
-  anything fails too.
+- **Errors are handled:** no ignored error, not even with `_ =`, and `errors.Is` / `errors.As` instead of
+  `==` or a type assertion.
+- **A `//nolint` names its linter and says why:** `//nolint:errcheck // <reason>`. One that hides nothing
+  fails too, and so does `//lint:ignore`, `//exhaustive:ignore` or a `//nolint` of `nolintlint`.
+- **Tests stay switched on:** no `t.Skip` unless the test needs Docker, no assertion that is always true, no
+  commented-out code.
 
 ### Rules only a review catches
 
@@ -99,10 +101,9 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 - **Change the source of generated code and regenerate it**, because the next `make gen` deletes hand
   edits.
 - **A test file mirrors its source file** and tests the exported API (`testing.md`).
-- **Fix what the linter reports, never silence it to get a green run.** `//nolint` is only for a false
-  alarm that you can explain, on the one line it is about, never on a function or a file. Do not add
-  `nolintlint` to it, use another ignore comment (`//lint:ignore`, `//exhaustive:ignore`), drop an error
-  that matters with `_ =`, or loosen `.golangci.yaml`. If the rule itself looks wrong, stop and ask.
+- **Fix the code that the linter or a test reports, never silence the report.** `//nolint` is only for a
+  false alarm that you can explain, on the one line it is about, never on a function or a file. Do not
+  loosen `.golangci.yaml`, a script or an assertion. If the rule or the test looks wrong, stop and ask.
 - **Comments go on function and type headers, never inside a function body.** Rename or extract instead.
   Only a `//nolint` with its reason may stand on a line of code.
 - **A refactor that keeps behaviour is proven by the existing tests**, unchanged and green.

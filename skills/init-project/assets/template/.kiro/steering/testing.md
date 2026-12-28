@@ -134,6 +134,10 @@ ordering, no collisions) rather than enumerating cases.
 
 ## Don'ts
 
+- ✗ Weakening a red test to get it green: a looser assertion, a deleted case, a `t.Skip`. Fix the code. Change
+  a test only when the requirement changed, and say so in your result.
+- ✗ `t.Skip` for anything but a test that needs Docker. Put it behind `testing.Short()` and name the reason:
+  `t.Skip("needs Docker")`.
 - ✗ Asserting on a getter without `()` (compiles, fails at runtime).
 - ✗ Hitting a real upstream from a test: stub it.
 - ✗ Over-mocking domain logic: test it directly; mock only ports.

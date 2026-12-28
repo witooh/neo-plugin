@@ -10,6 +10,7 @@ linters:
     - errorlint
     - exhaustive
     - forbidigo
+    - gocritic
     - govet
     - ineffassign
     - nilerr
@@ -18,11 +19,19 @@ linters:
     - noctx
     - nolintlint
     - staticcheck
+    - testifylint
     - unused
   settings:
-    # Calls whose result carries nothing to handle: gin and stderr record the error on the receiver.
+    # check-blank also reports an error dropped with `_ =`. Excluded are calls whose error carries nothing
+    # to handle: gin and stderr record it on the receiver, a deferred Rollback after Commit always fails,
+    # and a missing id is an empty string.
     errcheck:
+      check-blank: true
       exclude-functions:
+        - (*database/sql.Tx).Rollback
+        - (github.com/jackc/pgx/v5.Tx).Rollback
+        - gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/ctxutils.GetCorrelationId
+        - gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/ctxutils.GetRequestId
         - (*github.com/gin-gonic/gin.Context).Error
         - (*gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/stderr.ValidationError).Wrap
         - gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/logger.Sync
@@ -35,6 +44,15 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+    # A test must be able to fail, and code or a test that is commented out is deleted instead.
+    testifylint:
+      disable-all: true
+      enable:
+        - useless-assert
+    gocritic:
+      disable-all: true
+      enabled-checks:
+        - commentedOutCode
     # Bugs only. The S, ST and QF checks are style.
     staticcheck:
       checks: ["SA*"]
@@ -57,6 +75,8 @@ linters:
           msg: 'deterministic-by-injection: cmd/api reads the config and passes the value in: never read the environment in core (structure.md)'
         - pattern: '^logger\.(Logger\.)?(Fatal|Panic)$'
           msg: 'startup only: return the error, only cmd may stop the process (structure.md "Logging and errors")'
+        - pattern: '^testing\..*Skip(f|Now)?$'
+          msg: 'a skipped test proves nothing: fix the code or the test. Skip only a test that needs Docker, and say so: t.Skip("needs Docker") (testing.md)'
     # Machine form of the structure.md dependency rule: imports point inward only
     # (delivery / adapters -> usecase -> domain). A cross-layer import fails the build.
     depguard:
@@ -67,17 +87,17 @@ linters:
             - "**/internal/core/**"
           deny:
             - pkg: example.com/neo/service/config
-              desc: "core takes values: only cmd/api reads the config"
+              desc: "core takes values: add the value to the Params, and let cmd/api read the config"
             - pkg: example.com/neo/service/pkg/cache
-              desc: "core stays infra-free: this wraps the cache client"
+              desc: "core stays infra-free: this wraps the cache client. Declare a port in domain and let an adapter use it"
             - pkg: example.com/neo/service/pkg/lib/kafka
-              desc: "core stays infra-free: this wraps the messaging client"
+              desc: "core stays infra-free: this wraps the messaging client. Declare a port in domain and let an adapter use it"
             - pkg: example.com/neo/service/pkg/messaging
               desc: "Kafka wire contracts never reach core: map them at the edge"
             - pkg: gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/httpclient
               desc: "core stays transport-free: call an upstream through its port"
             - pkg: gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/middleware
-              desc: "core stays transport-free: no HTTP middleware"
+              desc: "core stays transport-free: put middleware in internal/delivery/http"
             - pkg: gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/stdresp
               desc: "core returns errors: the delivery layer renders them"
         domain:
@@ -95,53 +115,53 @@ linters:
             - pkg: example.com/neo/service/pkg/idgen
               desc: "domain takes the id, never the generator"
             - pkg: example.com/neo/service/internal/core/usecase
-              desc: "domain is the core: it must not import usecase (imports point inward only; see structure.md)"
+              desc: "domain is the core: it must not import usecase. Move the shared type or rule into domain (structure.md)"
             - pkg: example.com/neo/service/internal/delivery
-              desc: domain must not import delivery
+              desc: "domain must not import delivery: map the DTO at the edge"
             - pkg: example.com/neo/service/internal/adapters
-              desc: domain must not import adapters (program to its own co-located ports)
+              desc: "domain must not import adapters: declare a port in domain and let the adapter satisfy it"
             # Framework independence: domain is pure business rules (structure.md / domain.md).
             - pkg: github.com/gin-gonic/gin
-              desc: "domain stays framework-free: no HTTP/transport types"
+              desc: "domain stays framework-free: map HTTP types in the handler"
             - pkg: net/http
-              desc: "domain stays transport-free: no net/http"
+              desc: "domain stays transport-free: declare a port, and keep net/http in the adapter or handler"
             - pkg: database/sql
-              desc: "domain stays persistence-free: no SQL types"
+              desc: "domain stays persistence-free: declare a repository port, and map SQL types in the adapter"
             - pkg: github.com/jackc/pgx
-              desc: "domain stays persistence-free: no DB driver"
+              desc: "domain stays persistence-free: declare a repository port, and keep the driver in the adapter"
             - pkg: github.com/redis/go-redis
-              desc: "domain stays infra-free: no cache client"
+              desc: "domain stays infra-free: declare a port, and keep the cache client in the adapter"
             - pkg: github.com/segmentio/kafka-go
-              desc: "domain stays infra-free: no messaging client"
+              desc: "domain stays infra-free: declare a port, and keep the messaging client in the adapter"
         usecase:
           files:
             - "**/internal/core/usecase/**"
           deny:
             - pkg: example.com/neo/service/internal/delivery
-              desc: usecase must not import delivery (it is called by delivery, not the reverse)
+              desc: "usecase must not import delivery: take an Input, return an Output, and map the DTO in the handler"
             - pkg: example.com/neo/service/internal/adapters
               desc: "usecase must not import a concrete adapter: depend on the domain port instead"
             # Framework independence: usecase orchestrates, it does not touch transport/persistence.
             - pkg: github.com/gin-gonic/gin
-              desc: "usecase stays framework-free: no HTTP/transport types"
+              desc: "usecase stays framework-free: map HTTP types in the handler"
             - pkg: net/http
-              desc: "usecase stays transport-free: no net/http"
+              desc: "usecase stays transport-free: call an upstream through its domain port"
             - pkg: database/sql
-              desc: "usecase stays persistence-free: no SQL types"
+              desc: "usecase stays persistence-free: call the repository port, and map SQL types in the adapter"
             - pkg: github.com/jackc/pgx
-              desc: "usecase stays persistence-free: no DB driver"
+              desc: "usecase stays persistence-free: call the repository port, and keep the driver in the adapter"
             - pkg: github.com/redis/go-redis
-              desc: "usecase stays infra-free: no cache client"
+              desc: "usecase stays infra-free: call a domain port, and keep the cache client in the adapter"
             - pkg: github.com/segmentio/kafka-go
-              desc: "usecase stays infra-free: no messaging client"
+              desc: "usecase stays infra-free: call a domain port, and keep the messaging client in the adapter"
         adapters:
           files:
             - "**/internal/adapters/**"
           deny:
             - pkg: example.com/neo/service/internal/core/usecase
-              desc: "adapters implement domain ports: they must not call up into usecase"
+              desc: "adapters implement domain ports: move the type or rule you need from usecase into domain"
             - pkg: example.com/neo/service/internal/delivery
-              desc: adapters must not import delivery (driven and driving never import each other)
+              desc: "adapters must not import delivery: share the type through domain, or a wire contract through pkg/"
         delivery:
           files:
             - "**/internal/delivery/**"
@@ -153,7 +173,7 @@ linters:
             - "${base-path}/pkg/**"
           deny:
             - pkg: example.com/neo/service/internal
-              desc: "pkg holds technical helpers: they must not know the service"
+              desc: "pkg holds technical helpers that do not know the service: take what you need as a parameter"
             - pkg: example.com/neo/service/config
               desc: "pkg takes its own Config type: it must not import the service config"
   exclusions:
@@ -163,9 +183,22 @@ linters:
       # A test asserts on nil, builds requests without a context and pins a fixed clock.
       - path: '_test\.go'
         linters:
-          - forbidigo
           - nilnil
           - noctx
+      - path: '_test\.go'
+        text: 'deterministic-by-injection|startup only'
+        linters:
+          - forbidigo
+      # A fixture that a test builds may drop an error with _.
+      - path: '_test\.go'
+        source: '\b_ :?= '
+        linters:
+          - errcheck
+      # The reason of an allowed skip: the test needs Docker or another real system.
+      - source: '(?i)skipf?\(.*(short mode|integration|needs|requires?)\b'
+        text: 'a skipped test proves nothing'
+        linters:
+          - forbidigo
       # An optional read that finds nothing returns (nil, nil) (repository.md, integration.md).
       - path: 'internal/adapters/'
         linters:
@@ -180,6 +213,7 @@ linters:
         linters:
           - forbidigo
 issues:
-  # The defaults (50 and 3) hide the rest, so a whole-repo run would look cleaner than it is.
+  # The defaults hide issues: over 50 of a linter, over 3 with the same text, and all but one on a line.
   max-issues-per-linter: 0
   max-same-issues: 0
+  uniq-by-line: false
