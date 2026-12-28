@@ -214,6 +214,6 @@ One row per repo: MR link, pipeline result, review verdict per AC. Then the merg
 | "I should spell out each repo's internals in the solution" | Fix scope and contract. The worker designs the rest |
 | "The user did not pick a workflow, so I will choose one" | Ask. The workflow choice is part of the Gate |
 | "All workers report pass" | Read the diffs and logs yourself |
-| "The worker's lint passed, and design is the worker's call" | Run lint and the independent review yourself. Neo CI has no lint job |
+| "The worker's lint passed, and design is the worker's call" | Run lint and the independent review yourself. Most Neo repos have no lint job in CI |
 | "The user confirmed, but I should ask again before pushing" | The Gate already covers this card and scope |
 | "The pipeline is green" | Only `watch-mr.sh` against the approved sha proves it |

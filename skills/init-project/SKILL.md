@@ -43,8 +43,8 @@ A complete service skeleton under the target dir:
   `000001_create_uuid_generate_v7` adds `uuid_generate_v7()` for DB-generated ids (PostgreSQL 17 has no
   `uuidv7()`).
 - **Tooling**: `Makefile`, `Dockerfile`, `docker-compose.yaml` (postgres + valkey + kafka + mockoon
-  placeholder), `.gitlab-ci.yml` (workflow + Go cache; `prepare-mod` / `test` / `e2e-test` /
-  `ec2-shell` `build`), `.golangci.yaml`, `.mockery.yaml`, `sqlc.yaml`, pinned `tools/*` modules.
+  placeholder), `.gitlab-ci.yml` (workflow + Go cache; `prepare-mod` / `test` / `lint` /
+  `e2e-test` / `ec2-shell` `build`), `.golangci.yaml`, `.mockery.yaml`, `sqlc.yaml`, pinned `tools/*` modules.
   `tests/e2e` is the Jest + Playwright-request harness with a `GET /health` spec; `mockoon/`
   ships an empty `placeholder.json` so the stub container starts before any upstream exists.
 - **Agentic context**: `.kiro/steering/*` (architecture guides) + `CLAUDE.md`.

@@ -56,14 +56,15 @@ error prefix**.
    `mockoon/cli:9.7.0` with `placeholder.json`.
    `Dockerfile` uses `public.ecr.aws/docker/library/golang:1.26-alpine` then
    `public.ecr.aws/docker/library/alpine:3.21` (fail on `alpine:latest`).
-   `.gitlab-ci.yml` `prepare-mod` / `test` use `public.ecr.aws/docker/library/golang:1.26`;
+   `.gitlab-ci.yml` `prepare-mod` / `test` / `lint` use `public.ecr.aws/docker/library/golang:1.26`;
    `e2e-test` uses `docker:28.5.1` + job-scoped `docker:28.5.1-dind` + `node:22-alpine`.
    See `.kiro/steering/tooling.md` § *Standard images*. Fail on
    `apache/kafka:3.7.0`, plain `valkey/valkey:…`, or ECR Hub mirrors for postgres/redis.
 
 8. **GitLab CI shape.** `.gitlab-ci.yml` has `workflow.auto_cancel`, Go module `cache` paths
    (`.go/pkg/mod/`, `.go/bin/`), `prepare-mod` → vendor artifact, `test` with `-mod=vendor` +
-   coverage script, **`e2e-test`** (compose up + node:22-alpine `npm ci && npm test`), and `build`
+   coverage script, **`lint`** (merge requests only, `GIT_DEPTH: "0"`, base from the merge request's SHA variables, runs
+   `scripts/lint-new.sh` like the pre-push hook), **`e2e-test`** (compose up + node:22-alpine `npm ci && npm test`), and `build`
    on **`ec2-shell`** with ECR credential helper. Fail if `build` is still `linux` + DinD +
    manual `docker login` / `create-repository`, or if leftover **top-level** DinD globals
    (`DOCKER_HOST: tcp://docker:2375`, `DOCKER_TLS_CERTDIR`) remain. Job-scoped DinD on

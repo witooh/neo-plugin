@@ -33,6 +33,7 @@ Moves:
 - install `INIT_TEMPLATE/.golangci.yaml` → `<target>/.golangci.yaml`  (substitute example.com/neo/service → <target module>)
 - install `INIT_TEMPLATE/.kiro/steering/` → `<target>/.kiro/steering/`  (including INDEX.md; fill repo-instance.md with real contexts)
 - install `INIT_TEMPLATE/CLAUDE.md` → `<target>/CLAUDE.md`
+- install `INIT_TEMPLATE/scripts/lint-new.sh` + `tools/golangci-lint/` (if missing) + the pre-push hook entry
 - <current edge path> → <blueprint path>     (error mapping / response envelope / middleware / config)
 - bump common-lib to v2.3.0 + rewrite removed APIs + legacy stderr → catalog codes (BREAKING error body;
   install errors.go + errorcatalog/ with <PFX>; update error-body assertions; migrator.md)
