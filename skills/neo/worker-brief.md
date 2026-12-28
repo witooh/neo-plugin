@@ -32,7 +32,8 @@ WORKFLOW
 Load a named skill with the Skill tool in Claude Code, or by reading skill://<name> in omp. Load the workflow's skills before changing any file.
 
 HOW TO WORK
-- Read this repo's guidance first: .kiro/steering/*.md, CONVENTION.md, CLAUDE.md or AGENTS.md, CONTEXT.md, then docs/api/_meta.yaml.
+- Read this repo's guidance first: .kiro/steering/*.md, CONVENTION.md, CLAUDE.md or AGENTS.md, CONTEXT.md.
+- Read the API contract in the Go code and bruno/. If this repo still has docs/api/, read docs/api/_meta.yaml too.
 - Keep every change traceable to the acceptance criteria above.
 - Run Go tools under the Go version that go.mod declares: GOTOOLCHAIN=go<that version>.
 
@@ -137,7 +138,7 @@ Cross-repo contract: <contract>
 
 HOW TO REVIEW
 1. Read git diff origin/<base>...<reviewed-sha> and the code around every change.
-2. Find the guidance that covers each changed path: .kiro/steering/*.md (structure.md indexes them), CONVENTION.md, CLAUDE.md or AGENTS.md, CONTEXT.md, and docs/api/_meta.yaml. Read each of those files in full.
+2. Find the guidance that covers each changed path: .kiro/steering/*.md (structure.md indexes them), CONVENTION.md, CLAUDE.md or AGENTS.md, and CONTEXT.md. Read each of those files in full. For a change to an API, also read its Go code and its request in bruno/, plus docs/api/_meta.yaml if this repo still has docs/api/.
 3. Check every changed line against every rule in that guidance.
 4. Report a finding only when the change breaks an acceptance criterion, goes outside the scope, breaks the contract, or breaks a written rule in the guidance. Cite the code file:line and what it breaks: the AC id, "scope", "contract", or the rule's file:line.
 
