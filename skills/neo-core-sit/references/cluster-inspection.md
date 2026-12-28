@@ -8,7 +8,7 @@ Resolve `CORE_SKILL_DIR` to the `neo-core-sit` skill directory itself (the one w
 has `name: neo-core-sit`, i.e. `<skills>/neo-core-sit`); shared assets are relative to that
 directory, not to the invoking UAT/Aux skill.
 
-## Permission: READ by default, READ only on UAT
+## Permission: READ by default
 
 Default is **inspect-only**. Invoking a skill is not authorization to write.
 
@@ -21,19 +21,13 @@ read/search, Kafbat REST GETs on the wrapper's `KAFBAT_URL`, and Argo REST GETs 
 browser session on the wrapper's verified URL.
 An optional local port-forward may be used to view Argo UI/API.
 
-Only when `ENVIRONMENT=SIT` and on an explicit current-turn request:
+On SIT and UAT alike, only on an explicit current-turn request:
 `kubectl apply|create|delete|patch|replace|rollout|scale|exec`,
 `argocd app sync|rollback|delete|prune`, Secret/ConfigMap edits, SQL write/DDL and pod restarts.
 Otherwise refuse those actions and continue read-only. Never persist decoded credentials in
 repo files, skills or durable memory. Kafka has no write exception: `kafka.md` allows GET only.
-
-`ENVIRONMENT=UAT` has no write exception. Refuse every change to UAT, even when the user asks for
-it in the current turn: the actions above, any Argo UI or API action other than a GET, any Kafbat
-request other than a GET, OpenSearch requests other than `_search` / `_count` / GETs, mutating AWS
-calls (for example
-`create-access-entry`) and any SQL write or DDL. Tell the user what change is needed and give the
-command or UI step for them to run themselves; never run it for them. Local writes that only
-enable reads (`update-kubeconfig`, `sso login`) are allowed.
+Open the connection for a requested SQL write without `default_transaction_read_only=on`; every other
+connection keeps it.
 
 ## 1. Authenticate with the active environment's profile
 
@@ -219,7 +213,8 @@ Always supply the resolved namespace/secret explicitly; do not inherit
 the helper's `--service` shortcut namespace. Manual decoding is a fallback only if the helper fails.
 Use `--export` / `--with-password` only when the user asks to connect or reveal credentials.
 Report host/database/user/schema by default; passwords remain hidden. Extracted settings do not
-prove laptop connectivity to private RDS. SELECT/describe with LIMIT only; never SQL write/DDL.
+prove laptop connectivity to private RDS. SELECT/describe with LIMIT only, except a SQL write/DDL that
+Permission allows.
 
 ### Secrets Manager recipe (`SECRET_PREFIX` set)
 
