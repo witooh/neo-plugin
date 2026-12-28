@@ -37,12 +37,13 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 - `depguard` and `forbidigo` in `.golangci.yaml` are the machine form of the rules in `structure.md`.
   Change both files together when you add a layer or allow an exception.
 - The clock, uuid, `rand` and environment rules of `forbidigo` apply to `internal/core/**` only. Its
-  `Fatal` / `Panic` rule applies everywhere outside `cmd/`. Test files are free of both.
+  `Fatal` / `Panic` rule applies everywhere outside `cmd/`. Test files are free of both, and may drop an
+  error with `_`.
 - `nilnil` skips `internal/adapters/**`, where an optional read that finds nothing returns `(nil, nil)`.
-- `nolintlint` fails on a `//nolint` without a linter name or a reason, and on one that hides nothing. It
-  cannot judge the reason, and it misses `//nolint:<linter>,nolintlint` and the ignore comments that some
-  linters have of their own. A review lists them with
-  `git grep -nE 'nolint|lint:ignore|exhaustive:ignore' -- '*.go'`, and looks for errors dropped with `_ =`.
+- `nolintlint` fails on a `//nolint` without a linter name or a reason, and on one that hides nothing.
+  `scripts/lint.sh` itself fails on the ignore comments that `nolintlint` cannot report. Neither can judge a
+  reason, so a review reads each one: `git grep -n nolint -- '*.go'`.
+- The message of a rule says what to do instead, because the next reader is often an agent that acts on it.
 - The linter set is small on purpose: each one checks a rule of these guides or finds a bug, and none
   checks style or package names, so snake_case usecase packages pass. Before you add one, count what it
   reports on the whole repo. Do not add a linter that floods the existing code.

@@ -19,6 +19,12 @@ if [[ -z "${base}" ]]; then
 	done
 fi
 
+# No ignore comment can switch this check off. nolintlint cannot report the comments it looks for.
+if git grep -nE '//[[:space:]]*(lint:(file-)?ignore|exhaustive:ignore|nolint:.*nolintlint)' -- '*.go'; then
+	echo "fix the code instead, or write //nolint:<linter> // <reason> for a false alarm (structure.md)" >&2
+	exit 1
+fi
+
 args=(run --timeout=5m)
 if [[ -n "${base}" ]]; then
 	if ! git merge-base "${base}" HEAD >/dev/null; then
