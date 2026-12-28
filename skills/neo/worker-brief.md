@@ -90,15 +90,21 @@ Design and implement this repo's scope with your workflow. Then run gofmt, go bu
 
 ```text
 TURN: VERIFY
-You have the Docker stack to yourself for this turn. Commit everything first so the logs below describe the final commit. If you change code during this turn, commit and rerun both logs.
+You have the Docker stack to yourself for this turn. Commit everything first so the logs below describe the final commit. If you change code during this turn, commit and repeat the steps below.
 
 Run the repo's full test suite and save the evidence:
 { git rev-parse HEAD; make test; echo "exit=$?"; } 2>&1 | tee <run-dir>/<repo>.test.log
 
-Bring the stack up from the current code with the repo's target (make compose-up in Neo repos), then:
-{ git rev-parse HEAD; make test-e2e; echo "exit=$?"; } 2>&1 | tee <run-dir>/<repo>.e2e.log
+Then write <run-dir>/<repo>.e2e.log. Read .gitlab-ci.yml to see what CI does with e2e on a merge request into <base>, and take the first case that fits:
 
-If the repo has no e2e suite, write one line to <repo>.e2e.log: SKIPPED: <reason>.
+1. The repo has no e2e suite. Write one line: SKIPPED: no e2e suite.
+2. CI does not run e2e by itself on that merge request: it has no e2e job, or the job starts only by hand or may fail without blocking. Run the full suite:
+{ git rev-parse HEAD; make test-e2e; echo "exit=$?"; } 2>&1 | tee <run-dir>/<repo>.e2e.log
+3. The change is risky: it touches money movement, migrations, authentication, or a contract between services. Run only the specs that cover that risk. For a Jest suite:
+{ git rev-parse HEAD; (cd tests/e2e && npm ci && npm test -- <spec files>); echo "exit=$?"; } 2>&1 | tee <run-dir>/<repo>.e2e.log
+4. Any other change. CI covers it, so write one line: SKIPPED: CI job <job name> runs e2e on the merge request.
+
+Before the run in case 2 or 3, bring the stack up from the current code with the repo's target (make compose-up in Neo repos). The one exception is case 2 in a repo whose test-e2e target starts its own compose stack: run test-e2e alone there, because two stacks bind the same ports.
 
 If Docker cannot run containers, do not start, restart, or update the Docker engine or its app. Return blocked with the error.
 
