@@ -56,7 +56,7 @@ On `NOT_READY`, show the `MISSING` lines and stop. Choose the worker harness fro
    bash "$SKILL/scripts/find-existing.sh" <KEY or term> "$WORKSPACE"
    ```
 2. Find the impacted repos from the workspace index file if there is one, and from the real code.
-3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `CLAUDE.md` or `AGENTS.md`, `CONTEXT.md`. Then read the API contract in the Go code (routes, handlers, gateway adapters) and in `bruno/`, plus `docs/api/_meta.yaml` in a repo that still has `docs/api/`.
+3. Read each impacted repo's guidance in this order: `.kiro/steering/*.md`, `CONVENTION.md`, `AGENTS.md`, `CLAUDE.md` (skip it when it is a symlink to `AGENTS.md`), `CONTEXT.md`. Then read the API contract in the Go code (routes, handlers, gateway adapters) and in `bruno/`, plus `docs/api/_meta.yaml` in a repo that still has `docs/api/`.
 4. Write one **example** per AC: the input, what `origin/<base>` does now (`file:line`), what it must do, and the source of that "must": the card, its AC, or a written spec. Current code shows what happens now, never what is right. If every example already holds, the work is done and the Gate is the short report below.
 5. Define each repo's **scope**: what it must deliver and which AC it owns. Leave the internal design to its worker.
 6. Write the **cross-repo contract**: exact field names, types, allowed values, and the topic or endpoint carrying them. This is the one detail you fix, because workers cannot negotiate it with each other.
