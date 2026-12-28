@@ -81,6 +81,8 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 - **`logger.Fatal` and `logger.Panic` stay in `cmd`.**
 - **Errors are handled:** no ignored error, and `errors.Is` / `errors.As` instead of `==` or a type
   assertion.
+- **A `//nolint` names its linter and says why:** `//nolint:errcheck // <reason>`. One that no longer hides
+  anything fails too.
 
 ### Rules only a review catches
 
@@ -97,7 +99,12 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 - **Change the source of generated code and regenerate it**, because the next `make gen` deletes hand
   edits.
 - **A test file mirrors its source file** and tests the exported API (`testing.md`).
+- **Fix what the linter reports, never silence it to get a green run.** `//nolint` is only for a false
+  alarm that you can explain, on the one line it is about, never on a function or a file. Do not add
+  `nolintlint` to it, use another ignore comment (`//lint:ignore`, `//exhaustive:ignore`), drop an error
+  that matters with `_ =`, or loosen `.golangci.yaml`. If the rule itself looks wrong, stop and ask.
 - **Comments go on function and type headers, never inside a function body.** Rename or extract instead.
+  Only a `//nolint` with its reason may stand on a line of code.
 - **A refactor that keeps behaviour is proven by the existing tests**, unchanged and green.
 
 ### Ambient capabilities
