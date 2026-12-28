@@ -56,6 +56,7 @@ A new service does not show these placements yet:
   adapters both need them and may not import each other.
 - Generated code is `adapters/repository/postgres/sqlc/`, `internal/mocks/` and `pkg/mocks/`.
 - Update this file before you add a package under `internal/` or move a layer.
+- Never commit `vendor/` or secrets (`.env*`, keys, `credentials*`).
 
 ## The dependency rule and the other invariants
 

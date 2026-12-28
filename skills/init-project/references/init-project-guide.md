@@ -42,15 +42,22 @@ domain work.
   `tests/e2e/` Jest + Playwright-request harness (`specs/health.e2e.ts` only) and
   `mockoon/placeholder.json` (empty env on `:8500`).
 - **Agentic context**: `.kiro/steering/*` (generic guides + an empty-service `repo-instance.md`),
-  `CLAUDE.md` (commands + a pointer to `INDEX.md`, the only list of the guides). **No** `.kiro/skills` or `.kiro/agents` in the template ,
-  those install from the neo plugin / `kiro.sh`, not per service.
+  `AGENTS.md` (commands + a pointer to `INDEX.md`, the only list of the guides) and a local `CLAUDE.md`
+  link to it. **No** `.kiro/skills` or `.kiro/agents` in the template: those install from the neo plugin /
+  `kiro.sh`, not per service.
   `bruno/` + `mockoon/` shells (READMEs + env; requests are authored per domain with the `bruno`
   skill, stubs regenerate per domain).
-  - **`CLAUDE.md` is gitignored by design** (`template/.gitignore`): this is a **Kiro-first**
-    layout: `.kiro/` steering is the source of truth. The scaffold *creates* `CLAUDE.md` (so Claude
-    Code users have it locally), but the generated project keeps it **untracked**, so teammates who
-    use Kiro don't carry it. In the plugin repo the template's `CLAUDE.md` is committed with
-    `git add -f` so it ships in the bundle. Do not "fix" the gitignore rule, it is intentional.
+  - **One rule file.** `AGENTS.md` is the real file and `CLAUDE.md` is a relative symlink to it, so every
+    agent reads the same text. The steering still wins over both. Keep `AGENTS.md` short: how to read the
+    steering, the commands, and the rules that every session needs and no guide holds. Never repeat a
+    guide in it.
+  - **`CLAUDE.md` is gitignored by design** (`template/.gitignore`): this is a **Kiro-first** layout, and
+    teammates who use Kiro don't carry a Claude file in the repo. Do not "fix" the gitignore rule and never
+    `git add -f` the link. `AGENTS.md` is the file git carries, so it must never be ignored.
+  - The template holds no `CLAUDE.md`: `scaffold.py` makes the link in the new project. A clone or a new
+    worktree has no link, and that is right. `initcheck.py` fails on a copy, a wrong link, an ignored
+    `AGENTS.md`, and a `CLAUDE.md` that git tracks or `.gitignore` does not name.
+    `assets/test_rulefiles.py` tests this.
 
 ## What was removed (STRIP)
 
@@ -104,7 +111,7 @@ the architecture source. Keep only the dependency codes the empty skeleton actua
    `mockoon/placeholder.json`), `docs/`, business `bruno`). Keep `internal/core/domain/errors.go` +
    `errorcatalog/` cut to the codes the skeleton raises (`<PREFIX>-8001`), and keep migration
    `000001_create_uuid_generate_v7` (renumber it to `000001` if the source numbers it later).
-5. **Genericize** the docs/config that name the business: `README.md`, `CLAUDE.md`,
+5. **Genericize** the docs/config that name the business: `README.md`, `AGENTS.md`,
    `repo-instance.md` (empty-service version), `docker-compose.yaml`, `Makefile`, `.gitlab-ci.yml`,
    `mockoon/README.md`, `bruno/{README.md,opencollection.yml,environments/*}`.
 6. **Verify**: `gofmt -l` clean, `go build ./...` + `go vet ./...` = 0, `go test -short ./...` green,
@@ -113,5 +120,6 @@ the architecture source. Keep only the dependency codes the empty skeleton actua
    `adapters`/`delivery`/`pkg` (the domain root, for error constructors, is allowed), and that
    no business term remains in service files. Do **not** reintroduce `.kiro/skills` or `.kiro/agents`
    into the freeze (plugin-owned, not project-owned).
-7. **Freeze**: `rsync` the verified scratch tree into `assets/template/` (same excludes) and re-run the
-   build + `/health` check **inside** the frozen location to prove the copy dropped nothing.
+7. **Freeze**: `rsync -a` the verified scratch tree into `assets/template/` (same excludes, and without
+   the local `CLAUDE.md` link) and re-run the build + `/health` check **inside** the frozen location to prove
+   the copy dropped nothing.
