@@ -16,6 +16,7 @@ linters:
     - nilnesserr
     - nilnil
     - noctx
+    - nolintlint
     - staticcheck
     - unused
   settings:
@@ -29,6 +30,11 @@ linters:
     # an adapter may add the cause of a port sentinel as text (`%w: %v`).
     errorlint:
       errorf: false
+    # Fix the code instead of silencing the linter (structure.md). A //nolint that stays names its
+    # linter and says why, and one that no longer hides anything fails.
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     # Bugs only. The S, ST and QF checks are style.
     staticcheck:
       checks: ["SA*"]

@@ -18,7 +18,8 @@ migration: deterministic, no judgment. A slice is `done` only when **every** gat
 4. `golangci-lint run ./internal/... ./cmd/... ./config/...` (pinned `go tool -modfile=tools/golangci-lint/go.mod …` form if `tools/golangci-lint/` exists), the depguard / forbidigo **architecture
    contract**. A cross-layer import or an ambient call (`time.Now` / `uuid.New` / `rand` / `os.Getenv`) inside core **fails**
    here: that is the conformance signal, not a style nit. Compare to the pre-migration baseline: a
-   refactor may not *increase* the issue count.
+   refactor may not *increase* the issue count. A new `//nolint` or a loosened `.golangci.yaml` that
+   makes this pass is a FAIL: report it.
 5. Optional (slice touched the composition root / boot): build `./cmd/api`, boot it on an ephemeral
    port with no infra, and confirm `GET /health` returns 200 with no panic (best-effort boot, like
    `init-project`'s `initcheck.py` probe).

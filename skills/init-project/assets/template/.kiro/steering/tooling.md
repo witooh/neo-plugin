@@ -39,6 +39,10 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 - The clock, uuid, `rand` and environment rules of `forbidigo` apply to `internal/core/**` only. Its
   `Fatal` / `Panic` rule applies everywhere outside `cmd/`. Test files are free of both.
 - `nilnil` skips `internal/adapters/**`, where an optional read that finds nothing returns `(nil, nil)`.
+- `nolintlint` fails on a `//nolint` without a linter name or a reason, and on one that hides nothing. It
+  cannot judge the reason, and it misses `//nolint:<linter>,nolintlint` and the ignore comments that some
+  linters have of their own. A review lists them with
+  `git grep -nE 'nolint|lint:ignore|exhaustive:ignore' -- '*.go'`, and looks for errors dropped with `_ =`.
 - The linter set is small on purpose: each one checks a rule of these guides or finds a bug, and none
   checks style or package names, so snake_case usecase packages pass. Before you add one, count what it
   reports on the whole repo. Do not add a linter that floods the existing code.
