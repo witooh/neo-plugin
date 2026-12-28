@@ -186,14 +186,15 @@ def check_dependency_rule(root: Path, module: str | None) -> None:
 
 
 def check_ambient_calls(root: Path) -> None:
-    """forbidigo contract: no time.Now()/uuid.New()/NewV7() in core: NOTE (golangci is authoritative)."""
-    pat = re.compile(r"\b(time\.Now|uuid\.New(?:String|V7)?)\s*\(")
+    """forbidigo contract: no clock, new uuid, rand or environment in core: NOTE (golangci is authoritative)."""
+    pat = re.compile(r"\b(time\.(?:Now|Since|Until)|uuid\.New(?:String|UUID|V6|V7|Random)?|rand\.\w+"
+                     r"|os\.(?:Getenv|LookupEnv|Environ|ExpandEnv))\s*\(")
     for layer in ("internal/core/domain", "internal/core/usecase"):
         for p, txt in go_files_under(root, layer):
             m = pat.search(txt)
             if m:
                 note(p.relative_to(root).as_posix(),
-                     f"ambient call {m.group(1)}() in core: inject clock.Clock/idgen.Generator "
+                     f"ambient call {m.group(1)}() in core: take the value or inject the port "
                      f"(forbidigo; run golangci-lint to confirm)")
 
 

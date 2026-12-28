@@ -36,9 +36,14 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 
 - `depguard` and `forbidigo` in `.golangci.yaml` are the machine form of the rules in `structure.md`.
   Change both files together when you add a layer or allow an exception.
-- `forbidigo` applies to `internal/core/**` only.
-- The linter set is small on purpose. No linter checks package names, so snake_case usecase packages
-  pass. Do not add a linter that floods the existing code.
+- The clock, uuid, `rand` and environment rules of `forbidigo` apply to `internal/core/**` only. Its
+  `Fatal` / `Panic` rule applies everywhere outside `cmd/`. Test files are free of both.
+- `nilnil` skips `internal/adapters/**`, where an optional read that finds nothing returns `(nil, nil)`.
+- The linter set is small on purpose: each one checks a rule of these guides or finds a bug, and none
+  checks style or package names, so snake_case usecase packages pass. Before you add one, count what it
+  reports on the whole repo. Do not add a linter that floods the existing code.
+- After you change a rule, write code that breaks it and check that the linter reports it.
+- The pinned golangci-lint must support the Go version in `go.mod`. v2.16.0 needs Go 1.26.0 or newer.
 
 ## Mocks
 
