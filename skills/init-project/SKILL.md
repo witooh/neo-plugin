@@ -20,7 +20,7 @@ description: >
 
 Scaffold a **new Go hexagonal / DDD microservice** from a bundled, frozen template, an
 empty-but-runnable snapshot of the `account-service` architecture (clean layers + tooling + infra
-wiring + `.kiro/` steering + `CLAUDE.md`) with **zero business domains**. The generated project
+wiring + `.kiro/` steering + `AGENTS.md`) with **zero business domains**. The generated project
 builds and serves `GET /health` immediately and is ready to extend with the first domain later
 with no setup.
 
@@ -47,7 +47,8 @@ A complete service skeleton under the target dir:
   `e2e-test` / `ec2-shell` `build`), `.golangci.yaml`, `.mockery.yaml`, `sqlc.yaml`, pinned `tools/*` modules.
   `tests/e2e` is the Jest + Playwright-request harness with a `GET /health` spec; `mockoon/`
   ships an empty `placeholder.json` so the stub container starts before any upstream exists.
-- **Agentic context**: `.kiro/steering/*` (architecture guides) + `CLAUDE.md`.
+- **Agentic context**: `.kiro/steering/*` (architecture guides) + `AGENTS.md`, the one rule file for every
+  agent. Commit it. `CLAUDE.md` is a symlink to it that stays on this machine: git ignores it on purpose.
   Skills come from the plugin / user install: **not** bundled under the service tree.
 - `internal/core/usecase`, the rest of `internal/core/domain` (beyond `errors.go` + `errorcatalog/`),
   gateways, and HTTP handlers are **added later as domains**, not the skeleton: a fresh service
@@ -113,8 +114,8 @@ In the steps below, `<skill-dir>` is this skill's base directory (shown to you w
    ```
    It proves: build + vet, module identity, `go mod verify`, no leftover sentinels, steering
    placeholders preserved, manifest present, zero business survivors, outer layers import only the
-   domain root, `/health` wired with an empty `Handlers`, the v2.3.0 chain + catalog prefix, UUIDv7
-   defaults, and a best-effort (never-panicking) boot path. If
+   domain root, `/health` wired with an empty `Handlers`, `AGENTS.md` the one rule file, the
+   v2.3.0 chain + catalog prefix, UUIDv7 defaults, and a best-effort (never-panicking) boot path. If
    any check FAILs, fix and re-run before reporting success.
 
 4. **L2 verify (independent).** Spawn a read-only sub-agent (no write, edit, or commit) with the

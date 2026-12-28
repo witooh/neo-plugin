@@ -89,7 +89,13 @@ def preflight(target: Path, force: bool) -> None:
 def copy_template(src: Path, target: Path) -> None:
     def ignore(_dir: str, names: list[str]) -> list[str]:
         return [n for n in names if n in SKIP_DIRS or n.endswith(".pyc") or n == ".DS_Store"]
+    agents, claude = target / "AGENTS.md", target / "CLAUDE.md"
+    for old in (agents, claude):
+        if old.is_symlink():
+            old.unlink()  # a write to it would land in the file it points at
     shutil.copytree(src, target, ignore=ignore, dirs_exist_ok=True)
+    claude.unlink(missing_ok=True)
+    claude.symlink_to(agents.name)
 
 
 def walk_texts(root: Path):

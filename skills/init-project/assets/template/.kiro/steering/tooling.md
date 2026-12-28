@@ -113,5 +113,3 @@ Use these versions in every `FROM`, `image:` and test container. Do not invent a
 | Optional: topic browser | `ghcr.io/kafbat/kafka-ui:latest` |
 | Optional: migration runner | `migrate/migrate:v4.18.1` |
 | Optional: AWS mock | `localstack/localstack:3.4` |
-
-Never commit `vendor/` or secrets (`.env*`, keys, `credentials*`).

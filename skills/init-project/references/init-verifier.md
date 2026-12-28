@@ -42,7 +42,9 @@ error prefix**.
 5. **Steering intact + generic.** `.kiro/steering/` carries the generic guides; the per-layer guides
    still use placeholders (`{{MODULE_PATH}}`, `<context>`). `.kiro/steering/repo-instance.md` reads as an
    **empty service** ("no bounded contexts yet"), with the placeholder table resolved to the real
-   module/name/id. `CLAUDE.md` points at the steering as the source of truth.
+   module/name/id. `AGENTS.md` is a real file that points at the steering as the source of truth and does
+   not repeat a guide. `CLAUDE.md` is a symlink to it (`readlink CLAUDE.md` prints `AGENTS.md`), and
+   `git check-ignore AGENTS.md CLAUDE.md` prints only `CLAUDE.md`.
 
 6. **Identity substituted cleanly.** `go.mod`'s module line is the intended module path;
    `config.yaml`'s `service_id` is the intended id and its `schema` is the intended per-service

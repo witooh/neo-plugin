@@ -35,8 +35,9 @@ go.work.sum
 .claude/
 # CLAUDE.md is intentionally gitignored: this is a Kiro-first team, so .kiro/
 # steering is the source of truth. The scaffold still creates CLAUDE.md for
-# Claude Code users, but it stays local (not committed) so Kiro users don't carry
-# it in the repo. Do NOT remove this line.
+# Claude Code users, as a symlink to AGENTS.md (the file to commit and edit), but
+# it stays local (not committed) so Kiro users don't carry it in the repo. Do NOT
+# remove this line.
 CLAUDE.md
 
 # Python bytecode cache

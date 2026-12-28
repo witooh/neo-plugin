@@ -45,7 +45,7 @@ MANIFEST = [
     "tests/e2e/package.json", "tests/e2e/package-lock.json", "tests/e2e/jest.config.ts",
     "tests/e2e/specs/health.e2e.ts", "mockoon/placeholder.json",
     ".kiro/steering/INDEX.md", ".kiro/steering/structure.md", ".kiro/steering/errors.md",
-    ".kiro/steering/repo-instance.md", "CLAUDE.md",
+    ".kiro/steering/repo-instance.md",
     "tools/sqlc/go.mod", "tools/mockery/go.mod", "tools/golang-migrate/go.mod",
     "tools/golangci-lint/go.mod", "tools/govulncheck/go.mod",
 ]
@@ -77,6 +77,40 @@ def walk_texts(root: Path):
                 yield path, path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue
+
+
+def rule_file_problems(root: Path) -> tuple[list[str], list[str]]:
+    """(problems, notes) about the rule files of root. Right is: AGENTS.md is a real file that git carries, and
+    CLAUDE.md is a symlink to it that stays on this machine, because .gitignore names it. A new clone or worktree
+    has no CLAUDE.md, so its absence is right too. A CLAUDE.md that git tracks is a note: a person decides.
+    migrate-project's structurecheck.py uses this check too."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True).stdout.strip()
+
+    def ignored_by(name: str) -> str:
+        rule = re.match(r"(.*?):(\d+):(.*)\t", git("check-ignore", "-v", "--", name))
+        return f"{rule[1]}:{rule[2]}" if rule and not rule[3].startswith("!") else ""
+
+    agents, claude = root / "AGENTS.md", root / "CLAUDE.md"
+    in_git, tracked = bool(git("rev-parse", "--git-dir")), bool(git("ls-files", "--", claude.name))
+    problems, notes = [], []
+    if agents.is_symlink():
+        problems.append("AGENTS.md is a symlink: it must be the real file")
+    elif not agents.is_file():
+        problems.append("AGENTS.md is missing")
+    if rule := ignored_by(agents.name):
+        problems.append(f"git ignores AGENTS.md ({rule}): it must be committed")
+    if claude.is_symlink():
+        to = os.readlink(claude)
+        if os.path.normpath(to) != agents.name:
+            problems.append(f"CLAUDE.md links to {to}: it must link to AGENTS.md in the same folder")
+    elif claude.exists() and not tracked:
+        problems.append("CLAUDE.md is a file of its own: it must be a symlink to AGENTS.md")
+    if tracked:
+        notes.append("git tracks CLAUDE.md: the blueprint keeps it out of git, so ask the user whether it leaves")
+    elif in_git and not re.match(r"\.gitignore:", ignored_by(claude.name)):
+        problems.append(".gitignore does not ignore CLAUDE.md: the link stays on each machine, so add the line")
+    return problems, notes
 
 
 def probe_health(t: Path) -> tuple[bool, str]:
@@ -174,6 +208,9 @@ def main() -> None:
 
     missing = [f for f in MANIFEST if not (t / f).exists()]
     check(not missing, "manifest present", f"missing: {missing}")
+
+    findings = sum(rule_file_problems(t), [])
+    check(not findings, "AGENTS.md is the one rule file", "; ".join(findings))
 
     present = [d for d in BUSINESS_ABSENT if (t / d).exists()]
     domain_dir = t / "internal/core/domain"
