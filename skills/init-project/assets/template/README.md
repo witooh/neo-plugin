@@ -6,9 +6,8 @@ an application `usecase` layer (one package per operation), and `delivery` / `ad
 for every inbound (HTTP, Kafka consumer) and outbound (Postgres, Redis, Kafka) integration.
 Dependencies point **inward only**: `delivery / adapters → usecase → domain`.
 
-It builds and serves `GET /health` out of the box with **no business domains yet**. Grow it
-using `.kiro/steering/` (start with `structure.md` / `new-feature-checklist.md`) and
-follow the documented layer patterns.
+It builds and serves `GET /health` out of the box with **no business domains yet**. Grow it with
+the guides in `.kiro/steering/` (start with `INDEX.md`).
 
 ## Tech Stack
 
@@ -29,10 +28,10 @@ neo-service/
 ├── internal/
 │   ├── core/
 │   │   ├── domain/                  # THE MODEL (per layer: entity/ service/ repository/ event/) , 
-│   │   │   │                        #   aggregates, domain services, typed errors + centralized ports (neo adds these)
+│   │   │   │                        #   aggregates, domain services, typed errors + centralized ports (added per domain)
 │   │   │   ├── errors.go            #   NZQ error codes (common-lib stderr): only NZQ-8001 so far
 │   │   │   └── errorcatalog/        #   errors.json (Appendix-E) embedded + loaded at startup
-│   │   └── usecase/                 # ONE operation per package → usecase.go + exec.go (neo adds)
+│   │   └── usecase/                 # ONE operation per package → usecase.go + exec.go (added per domain)
 │   ├── delivery/
 │   │   └── http/{router,middleware} # inbound HTTP (gin): /health + the middleware chain
 │   └── adapters/
@@ -42,7 +41,7 @@ neo-service/
 │   ├── cache/valkey/                #   Valkey client
 │   ├── clock/  idgen/               #   ambient capabilities (clock, id) + *test fakes
 │   └── lib/kafka/                   #   generic Kafka producer/consumer primitives
-├── .kiro/steering/                  # the authoritative engineering guide (read structure.md first)
+├── .kiro/steering/                  # the authoritative engineering guide (read INDEX.md first)
 ├── bruno/  mockoon/                 # API-collection shell + empty Mockoon placeholder
 ├── tests/e2e/                       # Jest + Playwright-request harness (`GET /health`)
 ├── tools/                           # pinned tool modules (sqlc, mockery, golang-migrate, …)
@@ -54,7 +53,7 @@ neo-service/
 `internal/core/usecase`, `internal/adapters/gateway`, the HTTP handlers and everything in
 `internal/core/domain` beyond `errors.go` + `errorcatalog/` are added later as domains: a fresh
 skeleton has none. The contract for
-each layer lives in `.kiro/steering/` (start with `structure.md`).
+each layer lives in `.kiro/steering/` (`INDEX.md` lists the guides).
 
 ## Getting Started
 
@@ -87,14 +86,15 @@ make compose-down      # tear down (removes volumes)
 | `make gen` | Regenerate code (sqlc + mocks) |
 | `make test-short` | Unit + property tests (no Docker) |
 | `make test` | Full Go suite incl. integration (needs Docker) |
+| `scripts/lint-new.sh` | Lint only what this branch added (also the CI `lint` job, and the pre-push hook once you ran `pre-commit install`) |
 | `make create-migration NAME=xxx` | Create a new migration |
 | `make migration-up` | Apply pending migrations (⚠️ `migration-down`: on SIT/UAT only when the user asks, never on Production) |
 
 ## Adding a feature
 
-This service is meant to be grown using `.kiro/steering/` (start with `structure.md` /
-`new-feature-checklist.md`). Don't hand-improvise structure: if a pattern isn't in the
-steering, surface it and fold the decision back into the guide (see `structure.md`).
+Follow `.kiro/steering/new-feature-checklist.md`. If a pattern isn't in the steering, ask first and
+add the decision to the guide that owns it (see `structure.md`). To deliver a Jira card with the `neo`
+skill, run `/neo <card>` from the workspace folder that holds this repo, not from inside it.
 
 ## Error codes (Appendix-E)
 
