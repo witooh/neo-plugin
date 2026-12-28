@@ -34,14 +34,6 @@ are not.
   notes body, never the title.
 - **Commit to the current branch** (this repo ships from `main` — do not open a
   feature branch).
-- Every commit message ends with a `Co-Authored-By:` trailer naming **the model that
-  wrote it** — the one you are running as right now, taken from your own session,
-  never copied from this file or from an earlier commit:
-  `Co-Authored-By: Claude <your model name> <noreply@anthropic.com>`.
-  A hardcoded name outlives the model and writes a false author into history that
-  a force-push is the only way to correct. If your session does not tell you which
-  model you are, drop the name rather than guess one:
-  `Co-Authored-By: Claude <noreply@anthropic.com>`
 
 ## Workflow
 
@@ -79,8 +71,8 @@ echo "$cur -> $next"
    root `plugin.json`, and `package.json` (Edit the `"version": "<cur>"` line to `<next>` in all eight).
 2. Pack everything: `git add -A` (all changes incl. untracked, plus the manifest).
 3. Draft the **commit message** — Conventional Commits (`type(scope): subject`),
-   a body saying what changed and why, derived from `git diff --cached`. End with
-   the Co-Authored-By trailer. Write it to a temp file (your scratchpad).
+   a body saying what changed and why, derived from `git diff --cached`.
+   Write it to a temp file (your scratchpad).
 4. Draft the **release notes** — `### neo <next> — <headline>`, then the sections
    that apply (`Added` / `Changed` / `Fixed` / `Removed` / `Notes`), matching the
    shape of recent releases. Check the last one first:
