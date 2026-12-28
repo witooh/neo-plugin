@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Reports only the lint issues this branch added since it left its target branch.
 # The pre-push hook and the CI lint job both run it.
-# Usage: [LINT_BASE=<branch or commit>] scripts/lint-new.sh [golangci-lint flags]
+# Usage: [LINT_BASE=<branch or commit>] scripts/lint.sh [golangci-lint flags]
 # An issue on a line this branch did not change stays hidden. To lint the whole repo:
-#   scripts/lint-new.sh --new-from-merge-base=
+#   scripts/lint.sh --new-from-merge-base=
 
 set -euo pipefail
 

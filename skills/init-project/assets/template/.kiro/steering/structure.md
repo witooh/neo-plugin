@@ -134,7 +134,7 @@ fails, fix the cause and rerun that check.
 ```bash
 gofmt -l ./internal ./cmd ./config ./pkg
 go build ./... && go vet ./...
-scripts/lint-new.sh
+scripts/lint.sh
 make test
 ```
 

@@ -238,6 +238,9 @@ def check_contract(root: Path, module: str | None) -> None:
         drift("(contract)", ".kiro/steering/INDEX.md not installed: steering guides are not discoverable")
     if not (root / ".kiro/steering/structure.md").is_file():
         note("(contract)", ".kiro/steering/ not installed: blueprint convention guides (install per blueprint)")
+    for script in sorted((root / "scripts").glob("*.sh")):
+        if script.name != "lint.sh" and "--new-from-merge-base" in script.read_text(encoding="utf-8", errors="ignore"):
+            drift(f"scripts/{script.name}", "second lint gate: scripts/lint.sh is the only one (migrator.md)")
     if not (root / "CLAUDE.md").is_file():
         note("(contract)", "CLAUDE.md not installed: steering index (install per blueprint)")
 

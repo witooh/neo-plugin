@@ -27,7 +27,7 @@ curl localhost:8080/health      # {"status":"ok"}
 go test ./internal/core/usecase/<context>/<operation>/...    # one package, while you work
 make test-short                 # unit and property tests, no Docker
 make test                       # everything, needs Docker
-scripts/lint-new.sh             # lint only what this branch added
+scripts/lint.sh                 # lint only what this branch added
 
 make gen                        # sqlc and mockery
 make compose-up                 # rebuild and start service, postgres, valkey, kafka; apply migrations

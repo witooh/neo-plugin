@@ -21,18 +21,18 @@ the reasons, the traps and the versions to keep.
 - `make migration-down` is `down -all`: it reverts every migration. On SIT or UAT run it only when the
   user asks for it. Never run it against Production.
 - `make gen` deletes the generated folders before it writes them, so hand edits are lost.
-- There is no `make lint` or `make sqlc`. Use `scripts/lint-new.sh` and `make db-gen`.
+- There is no `make lint` or `make sqlc`. Use `scripts/lint.sh` and `make db-gen`.
 
 ## Lint
 
-`scripts/lint-new.sh` reports the issues on lines that this branch changed since it left its target
+`scripts/lint.sh` reports the issues on lines that this branch changed since it left its target
 branch. The pre-push hook (install it once with `pre-commit install`) and the CI `lint` job both run it. It
 compares with `origin/develop`, or `origin/main` when there is no `develop`, and CI sets `LINT_BASE` to the
 merge request's base commit. Comparing with `HEAD` would miss everything already committed.
 
 It cannot see an issue on a line you did not change: a file moved into another layer, a function whose
 last caller you removed, a `switch` that misses your new enum value. After such a change, lint the whole
-repo with `scripts/lint-new.sh --new-from-merge-base=`.
+repo with `scripts/lint.sh --new-from-merge-base=`.
 
 - `depguard` and `forbidigo` in `.golangci.yaml` are the machine form of the rules in `structure.md`.
   Change both files together when you add a layer or allow an exception.

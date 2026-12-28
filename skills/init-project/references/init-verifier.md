@@ -64,7 +64,7 @@ error prefix**.
 8. **GitLab CI shape.** `.gitlab-ci.yml` has `workflow.auto_cancel`, Go module `cache` paths
    (`.go/pkg/mod/`, `.go/bin/`), `prepare-mod` → vendor artifact, `test` with `-mod=vendor` +
    coverage script, **`lint`** (merge requests only, `GIT_DEPTH: "0"`, base from the merge request's SHA variables, runs
-   `scripts/lint-new.sh` like the pre-push hook), **`e2e-test`** (compose up + node:22-alpine `npm ci && npm test`), and `build`
+   `scripts/lint.sh` like the pre-push hook), **`e2e-test`** (compose up + node:22-alpine `npm ci && npm test`), and `build`
    on **`ec2-shell`** with ECR credential helper. Fail if `build` is still `linux` + DinD +
    manual `docker login` / `create-repository`, or if leftover **top-level** DinD globals
    (`DOCKER_HOST: tcp://docker:2375`, `DOCKER_TLS_CERTDIR`) remain. Job-scoped DinD on

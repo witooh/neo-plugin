@@ -109,9 +109,12 @@ the slice and hand it to the Verifier.
   `.kiro/steering/INDEX.md`, and copy `INIT_TEMPLATE/CLAUDE.md`. Fill `repo-instance.md` with the
   target's real bounded contexts + driven ports (from `target-map.md`). Before handing off S1,
   confirm the target contains `.kiro/steering/INDEX.md`.
-- **Lint gate** (always in S1, because the copied guides tell people to run it): copy
-  `INIT_TEMPLATE/scripts/lint-new.sh` and keep it executable, copy `INIT_TEMPLATE/tools/golangci-lint/`
-  when the target has none, and point the pre-push linter hook in `.pre-commit-config.yaml` at the script.
+- **Lint gate** (always in S1, because the copied guides tell people to run it): when the pre-push linter
+  hook or the CI `lint` job already runs this gate from a script with another name, `git mv` that script to
+  `scripts/lint.sh` first, so that no second copy stays. Then copy `INIT_TEMPLATE/scripts/lint.sh` and keep
+  it executable, copy `INIT_TEMPLATE/tools/golangci-lint/` when the target has none, and point the hook in
+  `.pre-commit-config.yaml` and an existing CI `lint` job at the script. After a rename, `git grep` for the
+  old name finds nothing.
 - **Standard images**: when the slice touches `Dockerfile` / `docker-compose*.yaml` /
   `.gitlab-ci.yml` (or S1 installs tooling contract and those files already exist), align tags
   to `INIT_TEMPLATE/.kiro/steering/tooling.md` § *Standard images*:

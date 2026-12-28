@@ -76,7 +76,7 @@ lint:
     GIT_DEPTH: "0"
   script:
     # The target SHA is set only in merged results pipelines.
-    - LINT_BASE="${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-$CI_MERGE_REQUEST_DIFF_BASE_SHA}" ./scripts/lint-new.sh
+    - LINT_BASE="${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-$CI_MERGE_REQUEST_DIFF_BASE_SHA}" ./scripts/lint.sh
 
 e2e-test:
   stage: e2e-test

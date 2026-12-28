@@ -37,7 +37,7 @@ domain work.
   placeholder), `.gitlab-ci.yml`
   (workflow auto-cancel + Go module cache; stages `prepare-mod` / `test` / `e2e-test` / `build` on
   `ec2-shell` for image push: no DinD *build*; `lint` runs in the `test` stage on merge requests),
-  `scripts/lint-new.sh` (lint only the branch's new issues, for that job and the pre-push hook), `.golangci.yaml`,
+  `scripts/lint.sh` (lint only the branch's new issues, for that job and the pre-push hook), `.golangci.yaml`,
   `.mockery.yaml`, `sqlc.yaml`, `.pre-commit-config.yaml`, `.gitignore`, the five pinned `tools/*` modules.
   `tests/e2e/` Jest + Playwright-request harness (`specs/health.e2e.ts` only) and
   `mockoon/placeholder.json` (empty env on `:8500`).

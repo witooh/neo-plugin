@@ -86,7 +86,7 @@ make compose-down      # tear down (removes volumes)
 | `make gen` | Regenerate code (sqlc + mocks) |
 | `make test-short` | Unit + property tests (no Docker) |
 | `make test` | Full Go suite incl. integration (needs Docker) |
-| `scripts/lint-new.sh` | Lint only what this branch added (also the CI `lint` job, and the pre-push hook once you ran `pre-commit install`) |
+| `scripts/lint.sh` | Lint only what this branch added (also the CI `lint` job, and the pre-push hook once you ran `pre-commit install`) |
 | `make create-migration NAME=xxx` | Create a new migration |
 | `make migration-up` | Apply pending migrations (⚠️ `migration-down`: on SIT/UAT only when the user asks, never on Production) |
 
