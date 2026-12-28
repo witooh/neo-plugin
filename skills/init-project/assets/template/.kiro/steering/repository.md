@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/internal/adapters/repository/**,**/*.sql,sqlc.yaml"
+fileMatchPattern: ["**/internal/adapters/repository/**", "**/*.sql", "sqlc.yaml"]
 ---
 
 # Repository Layer (outbound persistence adapter)

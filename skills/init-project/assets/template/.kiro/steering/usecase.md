@@ -5,11 +5,9 @@ fileMatchPattern: "**/internal/core/usecase/**"
 
 # Usecase Layer
 
-Application services that orchestrate **one operation**. They depend on `core/domain` and on
-the **port interfaces** it needs: the centralized `repository` / `event` packages
-(`repository.<Aggregate>Repository`, `repository.Cache`, `event.EventPublisher`) plus each external
-`<upstream>.<Upstream>` from `integration/<sys>`. Never on a concrete adapter, never on another
-usecase.
+Application services that orchestrate **one operation**. They depend on port interfaces from the domain
+`repository`, `event` and `integration/<sys>` packages. Business decisions go to the domain, and side
+effects go through ports.
 
 ## One operation = one package
 
@@ -108,12 +106,9 @@ Rules:
 - **`ctx` is the first parameter** and is threaded into every port/repo call.
 - **Models co-locate.** Request/result structs that belong to this operation live in
   `exec.go` (or a sibling file in the package), not in a shared models package.
-- **Return resolved-at-op values; don't smuggle them through the aggregate.** When an operation
-  produces an aggregate **plus** a response-only value resolved during the flow (from an upstream or a
-  computation) that is **not persisted**, return it alongside the aggregate , 
-  `Exec(...) (*<Aggregate>, <value>, error)`: rather than stashing it on the aggregate as a transient
-  field. The aggregate carries persistent state only (`domain.md`); a transient field forces a setter and
-  a re-attach after the repo round-trip.
+- **Return a value resolved during the operation next to the aggregate**, as in
+  `Exec(...) (*<Aggregate>, <value>, error)`, when it is in the response but not persisted. `domain.md`
+  says why it is not a field.
 - **Private helpers** for this operation live here too.
 - **Logging happens at the usecase boundary**, not in `domain`. Use `logger.Context(ctx)`,
   dot-separated event names, and `logger.Err(err, category)`: levels and the category
@@ -124,13 +119,6 @@ Rules:
   through; never return a raw port error, free-text `fmt.Errorf`, or legacy `stderr` constructor.
   Add this operation's Title Case package name to each raised catalog row's `raisedBy`.
   Log a best-effort side-effect failure without changing the operation's decided outcome.
-
-## Multi-port operations
-
-A complex operation (e.g. placing an order) lists every dependency as a `Params`
-field and orchestrates them in `Exec`, delegating business decisions to `domain` /
-`domain/service` and side effects to ports. The package shape is unchanged, still
-`usecase.go` (contract) + `exec.go` (+ extra impl files split by step).
 
 ## Splitting impl files: earn the split
 
@@ -186,8 +174,8 @@ Rules:
   the parent: a flat file forces `branch → parent` and cycles.
 - **Constructors guarantee non-nil components** → no nil-receiver guards (`if g == nil`), they
   are dead code; guard the *configured-absent* case via the field the constructor stored (`if g.cache == nil`).
-- **Cut dead deps** while here: a port in `Params` used by no flow is removed from `Params` +
-  the struct + the `cmd/api` field (verify no other consumer first).
+- **Cut the deps your change made dead:** a port in `Params` that no flow uses any more leaves `Params`,
+  the struct and the `cmd/api` field.
 
 ## Don'ts
 

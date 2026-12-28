@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/internal/core/domain/integration/**,**/internal/adapters/gateway/**,**/internal/adapters/repository/cache/**"
+fileMatchPattern: ["**/internal/core/domain/integration/**", "**/internal/adapters/gateway/**", "**/internal/adapters/repository/cache/**"]
 ---
 
 # Driven Ports & Outbound Gateways
@@ -123,11 +123,11 @@ import "{{MODULE_PATH}}/internal/core/domain/repository"
 func NewCache(client *redis.Client) repository.Cache { /* ... */ }
 ```
 
-## Fakes for tests
+## Test doubles
 
-Provide an in-memory / stub implementation of the same port for unit and e2e tests
-(deterministic, sentinel IDs). It implements `<sys>.<Upstream>` structurally, so it drops
-into `Params` wherever the real adapter does. See `testing.md`.
+Do not write a fake of the port by hand. Unit tests use its mockery mock (`make mock-gen`,
+`testing.md`), and e2e keeps the real adapter and points its `base_url` at the upstream's stub
+(`e2e.md`).
 
 ## Don'ts
 

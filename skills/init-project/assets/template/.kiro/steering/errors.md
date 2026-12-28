@@ -4,11 +4,9 @@ inclusion: always
 
 # Errors — common error code standard (common-lib `stderr` / `stdresp` v2.3.0+)
 
-The **single** guide for errors in every layer. Other guides point here; when they disagree, this
-file wins. Sources: the design is the Common Error Code HLD v0.3 on the team design board
-("Neobank - Project › REQ - Technical"); the shipped API is common-lib `README.md` § "Error codes
-(`responseCode` / `errorCode`)". This guide follows the payment-gateway standard; service-specific
-prefixes and business codes live in the generated service, not in this template.
+The **single** guide for errors in every layer; when another guide disagrees, this file wins. Sources:
+the Common Error Code HLD v0.3 on the team design board ("Neobank - Project › REQ - Technical") and
+common-lib `README.md` § "Error codes (`responseCode` / `errorCode`)".
 
 `<PREFIX>` is this service's 2–3 letter code prefix (this repo: see `repo-instance.md`). It must not
 collide with another service's — taken: `ACC CUS PRD PAY GLM BOT CST FRD`. Examples use the neutral
@@ -65,25 +63,16 @@ these keys — common-lib rejects any other key and **the service will not start
     name in the Account Service style, e.g. `Order Event Consumer`.
   - `All` only as the whole value and only on an `8xxx` code every usecase raises. No `All …`
     variants, routes (`PATCH /orders`), paths or lowercase names.
-- Do not list `1001`, `1002`, `9001`.
 
 ## Layer by layer
 
 ### Domain — `internal/core/domain/errors*.go` (`package domain`)
 
-Declares the codes and the only constructors. One `Ref` per catalog row, one constructor per code,
-plus a list of every `Ref` for the catalog test:
+Declares the codes and the only constructors: one `Ref` per catalog row, one constructor per code, and
+`ErrorRefs()` listing every `Ref`. `errors.go` shows the shape with the database code. A business code
+has no cause (`stderr.New(ErrOrderNotActive, nil)`). Validation wraps the two reserved codes:
 
 ```go
-var (
-	ErrOrderNotActive       = stderr.Ref("<PREFIX>-2001")
-	ErrInventoryUnavailable = stderr.Ref("<PREFIX>-8001")
-)
-
-func NewOrderNotActiveError() error { return stderr.New(ErrOrderNotActive, nil) }
-
-func NewInventoryUnavailableError(cause error) error { return stderr.New(ErrInventoryUnavailable, cause) }
-
 func NewMandatoryFieldMissingError(field, detail string) error {
 	return stderr.NewField(stderr.MandatoryFieldMissing, field, errors.New(detail))
 }
@@ -91,16 +80,12 @@ func NewMandatoryFieldMissingError(field, detail string) error {
 func NewInvalidFieldFormatError(field, detail string) error {
 	return stderr.NewField(stderr.InvalidFieldFormat, field, errors.New(detail))
 }
-
-func ErrorRefs() []stderr.Code { return []stderr.Code{ErrOrderNotActive, ErrInventoryUnavailable} }
 ```
 
-- A constructor takes a `cause` only when there is one (a dependency failure); the cause is logged,
-  never rendered. `NewField` appends `": <field>"` to `errorMessage`.
+- The cause is logged, never rendered. `NewField` appends `": <field>"` to `errorMessage`.
 - Split validation by meaning: "required / empty" → `NewMandatoryFieldMissingError` (1001); format,
   range, enum, length → `NewInvalidFieldFormatError` (1002).
-- `entity` factories and `service` functions return these constructors directly (e.g. a
-  `NewTransferRequest` that rejects a blank field).
+- `entity` factories and `service` functions return these constructors directly.
 - Persisted failure reasons (`domain.Code*` UPPER_SNAKE constants stored in a DB column) are **not**
   API codes; keep them separate from `Ref`s.
 - **`integration/<sys>/gateway.go`** declares the upstream's error vocabulary as plain Go errors —
@@ -130,8 +115,7 @@ func mapReserveError(err error) error {
   unknown → its `006` constructor.
 - Return a domain constructor or an error that already carries a code — **never** a raw `error`,
   `fmt.Errorf` text, or a legacy `stderr.New…Error` (it would render `9001`).
-- Log the reason at the boundary (`logger.Context(ctx).Info/Error(…, logger.Err(err))`) before
-  returning; the error itself carries no log fields.
+- Log the reason before returning (`usecase.md`); the error itself carries no log fields.
 - A best-effort side effect (event publish after the outcome is decided) is logged and **not**
   returned — the caller's outcome stands.
 - Add the usecase's name to `raisedBy` of every code it raises.
@@ -150,19 +134,8 @@ func mapReserveError(err error) error {
 
 ### Delivery — `internal/delivery/http`
 
-Handlers **never choose a status or write an error body**:
-
-```go
-if err := c.ShouldBindJSON(&req); err != nil {
-	c.Error(shared.HandleValidationError(err))
-	return
-}
-out, err := h.usecase.Exec(c, in)
-if err != nil {
-	c.Error(err)
-	return
-}
-```
+Handlers **never choose a status or write an error body**. They call `c.Error(err)` and return
+(`handler.md` has the code), never `c.JSON(status, …)` or `c.AbortWithStatus`.
 
 - Bind / JSON errors go through `shared.HandleValidationError` → `stdresp.FromBind`: empty body →
   `1001`, wrong type → `1002` with the field, anything else → `1002`.
@@ -175,52 +148,38 @@ if err != nil {
 
 ### Inbound messaging — `internal/delivery/consumer`
 
-A consumer has no HTTP body, but its errors still use catalog codes (log line carries `errorCode`).
+A consumer has no HTTP body, but its errors still use catalog codes, which show in the logged error message.
 Name the consumer in `raisedBy` (`Order Event Consumer`). Retry / commit behavior is decided by the
 consumer, not by the code.
 
 ### Composition root — `cmd/api`
 
-First thing in `Run`, before any connection is opened:
-
-```go
-errorCatalog, err := stderr.LoadCatalog(errorcatalog.JSON())
-if err != nil {
-	logger.Error("error catalog is invalid", logger.Err(err))
-	return fmt.Errorf("load error catalog: %w", err)
-}
-```
-
-Pass `errorCatalog` down to `router` / `middleware.Setup`. An invalid catalog stops the service.
+`Run` loads the catalog and checks every `ErrorRefs()` entry against it before it opens any connection
+(`loadErrorCatalog` in `app.go`). An invalid catalog stops the service.
 
 ## Tests
 
 | What | Where | Assert |
 |---|---|---|
 | constructor → code | `domain/errors_test.go` | `stderr.HasCode(err, domain.ErrX)`; cause kept with `ErrorIs` |
-| every `Ref` is in the catalog | `domain/errors_test.go` | `catalog.Require(domain.ErrorRefs()...)` |
-| catalog loads | `errorcatalog/embed_test.go` | `LoadCatalog` succeeds |
+| catalog matches the code | `errorcatalog/embed_test.go` (shipped) | it loads, and its rows equal `ErrorRefs()` |
 | usecase rejection | `<operation>/exec_test.go` | `assert.True(t, stderr.HasCode(err, domain.ErrX))` |
 | middleware / handler body | `middleware_test.go`, handler tests | full body with `assert.JSONEq` (incl. panic → `9001`) |
 | e2e | `tests/e2e/specs/*.e2e.ts` | assert `responseCode`, `errorCode`, `errorMessage` and exactly those 3 keys |
 
 ## Adding or changing an error
 
-1. Pick the range and `responseCode` (table above); `8xxx` = one code per dependency.
-2. Add the row to `errors.json` with `message` (≤ 255 bytes), `condition`, `raisedBy`.
-3. Add the `Ref`, its constructor, and the `Ref` in `ErrorRefs()`.
-4. Raise it from the usecase (map the port error); add the usecase to `raisedBy`. A new usecase that
-   raises an existing code is added to that code's `raisedBy`.
-5. Tests per the table; update the endpoint's `### Error Responses` table in
+1. Pick the range and `responseCode` from the tables above.
+2. Add the catalog row, the `Ref`, its constructor and its entry in `ErrorRefs()`.
+3. Raise it from the usecase, and add that usecase to `raisedBy`. Do the same when a new usecase raises
+   an existing code.
+4. Add the tests above, then update the endpoint's `### Error Responses` in
    `bruno/<domain>/<endpoint>.yml` and the Appendix-E table in `README.md`.
 
 ## Don'ts
 
-- ✗ `stdresp.GinErrorHandler(serviceID)` or the legacy `stderr.NewBusinessRuleError`,
-  `NewResourceNotFoundError`, `NewValidationError`, `NewServiceError`, `NewInternalServerError` — they
+- ✗ The old API: `stdresp.GinErrorHandler(serviceID)`, `stderr.NewBusinessRuleError`,
+  `NewResourceNotFoundError`, `NewValidationError`, `NewServiceError`, `NewInternalServerError`. They all
   render `9001`.
-- ✗ `c.JSON(status, …)` for an error, or `c.AbortWithStatus` — use `c.Error(err)`.
-- ✗ A catalog code raised from a gateway adapter — adapters speak the port's vocabulary.
-- ✗ Upstream / driver / panic text in the body — it goes to the log via the cause.
-- ✗ A constructor nobody calls, or a catalog row without a `Ref` (`TestEveryRaisedCodeIsInTheCatalog` and review catch them).
-- ✗ Hand-picking `raisedBy` names for usecases — derive them from the package name.
+- ✗ Upstream, driver or panic text in the body. It goes to the log through the cause.
+- ✗ A constructor nobody calls. Only review catches it.
