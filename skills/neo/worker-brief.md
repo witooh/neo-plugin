@@ -144,7 +144,7 @@ Cross-repo contract: <contract>
 
 HOW TO REVIEW
 1. Read git diff origin/<base>...<reviewed-sha> and the code around every change.
-2. Find the guidance that covers each changed path: .kiro/steering/*.md (structure.md indexes them), CONVENTION.md, CLAUDE.md or AGENTS.md, and CONTEXT.md. Read each of those files in full. For a change to an API, also read its Go code and its request in bruno/, plus docs/api/_meta.yaml if this repo still has docs/api/.
+2. Find the guidance that covers each changed path: .kiro/steering/*.md (INDEX.md lists which guide covers which path; without INDEX.md, use a table at the end of structure.md or each guide's fileMatchPattern), CONVENTION.md, CLAUDE.md or AGENTS.md, and CONTEXT.md. Read each of those files in full. For a change to an API, also read its Go code and its request in bruno/, plus docs/api/_meta.yaml if this repo still has docs/api/.
 3. Check every changed line against every rule in that guidance.
 4. Report a finding only when the change breaks an acceptance criterion, goes outside the scope, breaks the contract, or breaks a written rule in the guidance. Cite the code file:line and what it breaks: the AC id, "scope", "contract", or the rule's file:line.
 

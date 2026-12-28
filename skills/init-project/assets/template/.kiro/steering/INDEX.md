@@ -4,30 +4,26 @@ inclusion: always
 
 # Steering Index
 
-This index lists every steering guide and the `inclusion` declared in its YAML
-frontmatter. Keep it in sync when adding, removing, or changing a guide.
+Start here. Read every guide marked `always` before any work. Before you read or change a file, read
+the guide whose pattern matches its path. `manual` guides are for when you need them.
 
-## Required reading
+This is the only list of the guides. When you add or change one, keep its row equal to its frontmatter.
 
-At the start of every session, read every guide marked `always` in the table
-below before doing any work. This index is already loaded; currently, read
-`structure.md` and `errors.md` next.
-
-| Guide | `inclusion` | `fileMatchPattern` |
-|---|---|---|
-| `INDEX.md` | `always` |: |
-| `structure.md` | `always` |: |
-| `errors.md` | `always` |: |
-| `app.md` | `fileMatch` | `**/cmd/api/**,**/config/**` |
-| `bruno.md` | `fileMatch` | `**/bruno/**` |
-| `domain.md` | `fileMatch` | `**/internal/core/domain/**` |
-| `e2e.md` | `fileMatch` | `**/tests/**,**/mockoon/**` |
-| `handler.md` | `fileMatch` | `**/internal/delivery/http/**` |
-| `integration.md` | `fileMatch` | `**/internal/core/domain/integration/**,**/internal/adapters/gateway/**,**/internal/adapters/repository/cache/**` |
-| `messaging.md` | `fileMatch` | `**/internal/delivery/consumer/**,**/internal/adapters/eventbus/**,**/pkg/messaging/**` |
-| `repository.md` | `fileMatch` | `**/internal/adapters/repository/**,**/*.sql,sqlc.yaml` |
-| `testing.md` | `fileMatch` | `**/*_test.go` |
-| `tooling.md` | `fileMatch` | `Makefile,tools/**,scripts/**,.mockery.yaml,.golangci.yaml,.golangci.yml,Dockerfile,docker-compose*.yaml` |
-| `usecase.md` | `fileMatch` | `**/internal/core/usecase/**` |
-| `new-feature-checklist.md` | `manual` |: |
-| `repo-instance.md` | `manual` |: |
+| Guide | `inclusion` | `fileMatchPattern` | Covers |
+|---|---|---|---|
+| `INDEX.md` | `always` | | this list |
+| `structure.md` | `always` | | layers, placement, the rules, logging, when work is done |
+| `errors.md` | `always` | | the error body, codes, catalog, and who maps what in each layer |
+| `domain.md` | `fileMatch` | `**/internal/core/domain/**` | aggregates, value objects, domain services, ports, events |
+| `usecase.md` | `fileMatch` | `**/internal/core/usecase/**` | one operation per package, splitting a large one |
+| `handler.md` | `fileMatch` | `**/internal/delivery/http/**` | handlers, DTOs, middleware, router |
+| `messaging.md` | `fileMatch` | `**/internal/delivery/consumer/**`, `**/internal/adapters/eventbus/**`, `**/pkg/messaging/**` | Kafka consumer, publisher, wire contract |
+| `integration.md` | `fileMatch` | `**/internal/core/domain/integration/**`, `**/internal/adapters/gateway/**`, `**/internal/adapters/repository/cache/**` | a port to an external system or cache, and its adapter |
+| `repository.md` | `fileMatch` | `**/internal/adapters/repository/**`, `**/*.sql`, `sqlc.yaml` | Postgres adapter, sqlc, migrations, schema and id rules |
+| `app.md` | `fileMatch` | `**/cmd/api/**`, `**/config/**` | wiring, startup, typed config |
+| `testing.md` | `fileMatch` | `**/*_test.go` | unit and property tests, mocks, where a test goes |
+| `e2e.md` | `fileMatch` | `**/tests/**`, `**/mockoon/**` | black-box tests and upstream stubs |
+| `tooling.md` | `fileMatch` | `Makefile`, `tools/**`, `scripts/**`, `.mockery.yaml`, `.golangci.yaml`, `.golangci.yml`, `Dockerfile`, `docker-compose*.yaml`, `.gitlab-ci.yml` | make target traps, lint, mocks, CI, image versions |
+| `bruno.md` | `fileMatch` | `**/bruno/**` | the API request collection |
+| `new-feature-checklist.md` | `manual` | | the steps to add a feature, from domain to tests |
+| `repo-instance.md` | `manual` | | the real contexts, ports and names of this service |

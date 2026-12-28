@@ -11,7 +11,7 @@ verify passes.
 
 ## Ground the plan in the steering
 Read the blueprint guides for the layers the migration touches: at least
-`INIT_TEMPLATE/.kiro/steering/structure.md` (layout + dependency rule) and `new-feature-checklist.md`
+`INIT_TEMPLATE/.kiro/steering/structure.md` (layers + dependency rule) and `new-feature-checklist.md`
 (the inside-out composition recipe). Each slice's target placement must match the steering; cite the
 guide per slice. A target shape the steering does **not** cover → surface it as an Open Question, do
 not invent a placement.

@@ -13,7 +13,7 @@ The target-structure contract is the **steering guide set** the orchestrator poi
 ```
 INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template
   .kiro/steering/INDEX.md              the guide inventory + inclusion modes; read first
-  .kiro/steering/structure.md          the primary map: layout + the inward-only dependency rule
+  .kiro/steering/structure.md          the primary map: layers + the inward-only dependency rule
   .kiro/steering/{domain,usecase,handler,repository,integration,app,messaging,testing,...}.md
   .kiro/steering/new-feature-checklist.md   the inside-out composition recipe (domain → … → wiring → tests)
   .golangci.yaml                       the machine-checkable architecture contract (depguard + forbidigo)
@@ -36,7 +36,8 @@ Surface it as an Open Question: never invent a placement or convention to make a
 
 ## 1. Never Guess → Open Questions
 If anything is **unclear / ambiguous / missing**: **stop, do not guess.** Never write `assumed X` /
-`defaulting to Y` / "reasonable default". List them as **Open Questions**, each stating:
+`defaulting to Y` / "reasonable default", even where `structure.md` lets an agent choose when nobody can
+answer: here the orchestrator can ask. List them as **Open Questions**, each stating:
 - *what* is unclear · *why* it matters (how it affects the migration) · **Reference** (the target
   file/package, the steering rule, or the slice it affects)
 
