@@ -41,7 +41,7 @@ MANIFEST = [
     "internal/adapters/repository/postgres/migrations/000001_create_uuid_generate_v7.up.sql",
     "internal/adapters/repository/postgres/migrations/000001_create_uuid_generate_v7.down.sql",
     "go.mod", "go.sum", "Dockerfile", "Makefile", "docker-compose.yaml",
-    "scripts/check-coverage.sh",
+    "scripts/check-coverage.sh", "scripts/lint-new.sh",
     "tests/e2e/package.json", "tests/e2e/package-lock.json", "tests/e2e/jest.config.ts",
     "tests/e2e/specs/health.e2e.ts", "mockoon/placeholder.json",
     ".kiro/steering/INDEX.md", ".kiro/steering/structure.md", ".kiro/steering/errors.md",
@@ -281,6 +281,11 @@ def main() -> None:
           "CI top-level variables have no leftover DinD",
           "DinD host/TLS belong on the e2e-test job only")
     check("e2e-test:" in citext, "CI e2e-test job", "")
+    hook = t / ".pre-commit-config.yaml"
+    hooktext = hook.read_text(encoding="utf-8") if hook.is_file() else ""
+    check(re.search(r"(?m)^lint:$", citext) and "scripts/lint-new.sh" in citext
+          and "scripts/lint-new.sh" in hooktext and os.access(t / "scripts/lint-new.sh", os.X_OK),
+          "lint gate in CI and pre-push", "both must run an executable scripts/lint-new.sh")
     check("public.ecr.aws/docker/library/node:22-alpine" in citext,
           "CI e2e node image", "need public.ecr.aws/docker/library/node:22-alpine")
     check("public.ecr.aws/docker/library/docker:28.5.1" in citext,

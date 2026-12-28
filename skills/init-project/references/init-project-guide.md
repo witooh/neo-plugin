@@ -36,12 +36,13 @@ domain work.
 - **Tooling**: `Makefile`, `Dockerfile`, `docker-compose.yaml` (postgres+valkey+kafka+mockoon
   placeholder), `.gitlab-ci.yml`
   (workflow auto-cancel + Go module cache; stages `prepare-mod` / `test` / `e2e-test` / `build` on
-  `ec2-shell` for image push: no DinD *build*), `.golangci.yaml`,
+  `ec2-shell` for image push: no DinD *build*; `lint` runs in the `test` stage on merge requests),
+  `scripts/lint-new.sh` (lint only the branch's new issues, for that job and the pre-push hook), `.golangci.yaml`,
   `.mockery.yaml`, `sqlc.yaml`, `.pre-commit-config.yaml`, `.gitignore`, the five pinned `tools/*` modules.
   `tests/e2e/` Jest + Playwright-request harness (`specs/health.e2e.ts` only) and
   `mockoon/placeholder.json` (empty env on `:8500`).
 - **Agentic context**: `.kiro/steering/*` (generic guides + an empty-service `repo-instance.md`),
-  `CLAUDE.md` (thin index over steering). **No** `.kiro/skills` or `.kiro/agents` in the template ,
+  `CLAUDE.md` (commands + a pointer to `INDEX.md`, the only list of the guides). **No** `.kiro/skills` or `.kiro/agents` in the template ,
   those install from the neo plugin / `kiro.sh`, not per service.
   `bruno/` + `mockoon/` shells (READMEs + env; requests are authored per domain with the `bruno`
   skill, stubs regenerate per domain).

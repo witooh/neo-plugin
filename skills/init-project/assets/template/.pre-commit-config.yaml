@@ -38,7 +38,7 @@ repos:
   #   pass_filenames: false
   - id: linter
     name: Linter
-    entry: go tool -modfile=tools/golangci-lint/go.mod golangci-lint run --new-from-rev HEAD --fix --timeout=5m
+    entry: scripts/lint-new.sh --fix
     types: [go]
     language: golang
     require_serial: true

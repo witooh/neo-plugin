@@ -31,7 +31,7 @@ func runHTTPServer(ctx context.Context, svcCfg config.ServiceConfig, h *router.H
 	go func() {
 		<-ctx.Done()
 		logger.Info("server.terminating")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), svcCfg.ShutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), svcCfg.ShutdownTimeout)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			logger.Error("server.shutdown.failed", logger.Err(err, logger.CategoryNetwork))

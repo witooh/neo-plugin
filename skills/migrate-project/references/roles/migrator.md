@@ -109,6 +109,9 @@ the slice and hand it to the Verifier.
   `.kiro/steering/INDEX.md`, and copy `INIT_TEMPLATE/CLAUDE.md`. Fill `repo-instance.md` with the
   target's real bounded contexts + driven ports (from `target-map.md`). Before handing off S1,
   confirm the target contains `.kiro/steering/INDEX.md`.
+- **Lint gate** (always in S1, because the copied guides tell people to run it): copy
+  `INIT_TEMPLATE/scripts/lint-new.sh` and keep it executable, copy `INIT_TEMPLATE/tools/golangci-lint/`
+  when the target has none, and point the pre-push linter hook in `.pre-commit-config.yaml` at the script.
 - **Standard images**: when the slice touches `Dockerfile` / `docker-compose*.yaml` /
   `.gitlab-ci.yml` (or S1 installs tooling contract and those files already exist), align tags
   to `INIT_TEMPLATE/.kiro/steering/tooling.md` § *Standard images*:
@@ -128,7 +131,7 @@ the slice and hand it to the Verifier.
   `.gitlab-ci.yml` already exists), align to `INIT_TEMPLATE/.gitlab-ci.yml` +
   `INIT_TEMPLATE/.kiro/steering/tooling.md` § *GitLab CI*: `workflow.auto_cancel` + skip branch
   pipelines while an MR is open; Go `cache` on `.go/pkg/mod/` + `.go/bin/`; `prepare-mod` vendor
-  artifact; `test` with `-mod=vendor` + `scripts/check-coverage.sh`; **`e2e-test`** (compose up +
+  artifact; `test` with `-mod=vendor` + `scripts/check-coverage.sh`; **`lint`** on merge requests; **`e2e-test`** (compose up +
   `node:22-alpine`); **`build` on `ec2-shell`** with
   job-local `DOCKER_CONFIG` / ECR `ecr-login` (not `linux`+DinD + manual `docker login`). Keep any
   **existing** service-specific jobs the target already relies on (e.g. extra deploy stages): merge

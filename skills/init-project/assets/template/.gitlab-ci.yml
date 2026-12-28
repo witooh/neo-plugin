@@ -63,6 +63,21 @@ test:
       - cover.profile
     expire_in: 1 day
 
+lint:
+  tags: ["linux"]
+  image: public.ecr.aws/docker/library/golang:1.26
+  stage: test
+  interruptible: true
+  needs: ["prepare-mod"]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # The default clone is shallow and may not reach the commit where the branch left its target.
+    GIT_DEPTH: "0"
+  script:
+    # The target SHA is set only in merged results pipelines.
+    - LINT_BASE="${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-$CI_MERGE_REQUEST_DIFF_BASE_SHA}" ./scripts/lint-new.sh
+
 e2e-test:
   stage: e2e-test
   tags: ["linux"]
