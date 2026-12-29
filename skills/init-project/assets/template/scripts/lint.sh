@@ -20,7 +20,8 @@ if [[ -z "${base}" ]]; then
 fi
 
 # No ignore comment can switch this check off. nolintlint cannot report the comments it looks for.
-if git grep -nE '//[[:space:]]*(lint:(file-)?ignore|exhaustive:ignore|nolint:.*nolintlint)' -- '*.go'; then
+# It reads files that are not in git yet, but not the caches CI keeps in dot folders.
+if git grep --untracked -nE '//[[:space:]]*(lint:(file-)?ignore|exhaustive:ignore|nolint:.*nolintlint)' -- '*.go' ':!.*/*'; then
 	echo "fix the code instead, or write //nolint:<linter> // <reason> for a false alarm (structure.md)" >&2
 	exit 1
 fi

@@ -15,9 +15,9 @@ import (
 	"gitlab.awesome-poc-th.com/libero-engineering/core/common-lib.git/v2/logger"
 )
 
-// Config is the typed runtime configuration. A freshly scaffolded service wires
-// only the infrastructure every service needs (logger, HTTP, Postgres, Redis,
-// Kafka). neo adds an upstream sub-struct here per integration it introduces
+// Config is the typed runtime configuration. A freshly scaffolded service has the
+// settings of the logger, HTTP, Postgres, Redis and Kafka; cmd/api does not use the
+// last two yet. neo adds an upstream sub-struct here per integration it introduces
 // (see .kiro/steering/app.md + integration.md).
 type Config struct {
 	LoggerConfig   logger.Config  `mapstructure:"logger"`

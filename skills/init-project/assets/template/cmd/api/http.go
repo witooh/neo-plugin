@@ -28,7 +28,9 @@ func runHTTPServer(ctx context.Context, svcCfg config.ServiceConfig, h *router.H
 	srv := &http.Server{Addr: addr, Handler: engine.Handler()}
 	logger.Info("server.started", logger.String("url", addr))
 
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		logger.Info("server.terminating")
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), svcCfg.ShutdownTimeout)
@@ -41,6 +43,7 @@ func runHTTPServer(ctx context.Context, svcCfg config.ServiceConfig, h *router.H
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-shutdownDone
 	logger.Info("server.closed")
 	return nil
 }

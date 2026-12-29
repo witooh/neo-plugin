@@ -103,6 +103,6 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        psql -h postgres -U postgres -d sit_core -c 'CREATE SCHEMA IF NOT EXISTS neoschema;'
+        psql -h postgres -U postgres -d sit_core -c 'CREATE SCHEMA IF NOT EXISTS "neoschema";'
     environment:
       - PGPASSWORD=password

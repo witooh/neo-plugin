@@ -36,6 +36,9 @@ type KafkaMessage[T any] struct {
 	RawMessage *kafka.Message
 }
 
+// Consume closes the channel when Unmarshal returns an error, which ends the consumer. So the
+// Unmarshal of an event returns nil, keeps the error in a field of the event, and the processor
+// rejects that event before it looks at the event id.
 func (c *KafkaConsumer[T, PT]) Consume(ctx context.Context) <-chan *KafkaMessage[T] {
 	ch := make(chan *KafkaMessage[T])
 	go func() {

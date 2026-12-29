@@ -1,6 +1,6 @@
 /**
  * Typed HTTP wrapper around Playwright's APIRequestContext.
- * Domain fixtures and envelope types land here when neo adds the first endpoint.
+ * Sentinel IDs and envelope types land here when neo adds the first endpoint. SQL goes in ../fixtures/.
  */
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 

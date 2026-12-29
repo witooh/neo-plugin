@@ -36,9 +36,9 @@ A complete service skeleton under the target dir:
   `pkg/{clock,idgen,cache/valkey,lib/kafka}`.
 - **Error codes** (common-lib v2.3.0): `internal/core/domain/errors.go` + `errorcatalog/` (embedded
   `errors.json` with the service prefix, loaded + checked at startup; only `<PREFIX>-8001` database
-  unavailable so far). Every HTTP error renders `{ responseCode, errorCode, errorMessage }` via
-  `stdresp.ErrorHandler(catalog)`. `.kiro/steering/errors.md` is the single error contract, aligned
-  with payment-gateway (domain constructors + `ErrorRefs()`, usecase mapping, gateway port errors).
+  unavailable so far). Every error passed to `c.Error` renders `{ responseCode, errorCode, errorMessage }` via
+  `stdresp.ErrorHandler(catalog)`. `.kiro/steering/errors.md` is the single error contract
+  (domain constructors + `ErrorRefs()`, usecase mapping, gateway port errors).
 - **UUIDv7 by default**: `pkg/idgen` `System()` yields UUIDv7; migration
   `000001_create_uuid_generate_v7` adds `uuid_generate_v7()` for DB-generated ids (PostgreSQL 17 has no
   `uuidv7()`).
@@ -61,7 +61,7 @@ Kafka running (it warns and continues: it never panics on missing infra).
 
 | Tool | Purpose |
 |---|---|
-| `AskUserQuestion` / chat | Gather the new service's identity (module path, name, id, postgres schema, target dir). |
+| `AskUserQuestion` / chat | Gather the new service's identity (module path, name, id, postgres schema, error prefix, target dir). |
 | `Bash` | Run `assets/scaffold.py` (generate) + `assets/initcheck.py` (L1 verify). |
 | Sub-agent | Dispatch the L2 independent verifier (`references/init-verifier.md`). |
 | `Read` | Read the guide / verifier references. |
@@ -103,8 +103,9 @@ In the steps below, `<skill-dir>` is this skill's base directory (shown to you w
      --error-prefix <PFX>
    ```
    It copies the frozen template, substitutes the five sentinels, runs `go mod tidy`, `git init`, and
-   `go build ./...`. If the build fails on private-module auth (the output prints a hint), re-run with
-   `--no-build` and tell the user to run `go mod tidy && go build ./...` once they have access.
+   `go build ./...`. If the build fails on private-module auth (the output may print a hint), the
+   project is already complete. Do not run `scaffold.py` again: it refuses a folder that has a `.git/`. Tell the
+   user to run `go mod tidy && go build ./...` once they have access.
 
 3. **L1 verify (deterministic).** Run the checker; **every check must PASS**:
    ```bash
@@ -119,7 +120,7 @@ In the steps below, `<skill-dir>` is this skill's base directory (shown to you w
    any check FAILs, fix and re-run before reporting success.
 
 4. **L2 verify (independent).** Spawn a read-only sub-agent (no write, edit, or commit) with the
-   contract in `references/init-verifier.md`, passing the target dir. It independently
+   contract in `references/init-verifier.md`, passing all six values of step 1. It independently
    confirms the project is a genuinely empty, runnable skeleton (serves `/health` without Docker, no
    business leak, steering intact). Relay any issue it surfaces.
 

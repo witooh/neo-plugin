@@ -101,8 +101,7 @@ func (s *Stub) Set(_ context.Context, key string, value []byte, _ time.Duration)
 	return nil
 }
 
-// Delete satisfies valkey.Client. The cache flow does not call Delete in
-// MVP1 but the interface requires it.
+// Delete satisfies valkey.Client. It removes the key from the in-memory store.
 func (s *Stub) Delete(_ context.Context, key string) error {
 	s.deleteCnt.Add(1)
 	s.mu.Lock()

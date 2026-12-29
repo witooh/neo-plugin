@@ -1,6 +1,6 @@
-// neo-service entrypoint. Wiring, routing, configuration and lifecycle
-// all live in this package (cmd/api); main only initialises the global
-// logger before handing off control to Run.
+// neo-service entrypoint. main loads the config, initialises the global logger and
+// hands over to Run. The wiring is in this package, the routing in
+// internal/delivery/http/router and the config loader in config.
 package main
 
 import (
