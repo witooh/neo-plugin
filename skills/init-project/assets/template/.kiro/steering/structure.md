@@ -81,8 +81,8 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 - **`pkg` imports nothing from `internal` or `config`.**
 - **`logger.Fatal` and `logger.Panic` stay in `cmd`.**
 - **Errors are handled:** none is ignored, with or without `_ =`, except from Close, Flush, print,
-  `os.Remove`, `os.Setenv`, an in-memory write and the calls `.golangci.yaml` lists. Use `errors.Is` /
-  `errors.As`, not `==` or a type assertion.
+  `os.Remove`, `os.Setenv`, `rand.Read`, a hash or in-memory write and the calls `.golangci.yaml` lists. Use
+  `errors.Is` / `errors.As`, not `==` or a type assertion.
 - **A `//nolint` names its linter and says why:** `//nolint:errcheck // <reason>`. One that hides nothing
   fails too, and so does `//lint:ignore`, `//exhaustive:ignore` or a `//nolint` of `nolintlint`.
 - **Tests stay switched on:** no `t.Skip` unless the test needs Docker, no assertion that is always true, no

@@ -15,7 +15,7 @@ lives in its own top-level **`config`** package (`config/config.go`), beside
 cmd/api/               package main: composition root + entry point
     main.go            tiny: MustLoad config, build context, call Run(ctx, cfg)
     app.go             Run(ctx, cfg): open infra (DB, cache), build adapters, start HTTP + consumer
-    adapters.go        construct the gateway / producer / number-generator adapters (each returns its port)
+    adapters.go        construct the gateway / producer / number-generator adapters
     http.go            buildHandlers + runHTTPServer (router lives in delivery/http/router)
     consumer.go        startKafkaConsumer (wires the processor)
 config/                package config: runtime configuration (imported by cmd/api)
