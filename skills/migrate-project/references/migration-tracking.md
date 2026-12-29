@@ -26,7 +26,7 @@ large: the Mapper splits it.
 
 The canonical slice shape for a service that is already clean-but-different-dialect (the common case):
 1. **S1: cross-cutting + install**: install `.golangci.yaml` (with the **target's** module path
-   substituted into its depguard rules) + `.kiro/steering/` (including `INDEX.md`) + `AGENTS.md`
+   and config packages substituted into its depguard rules) + `.kiro/steering/` (including `INDEX.md`) + `AGENTS.md`
    with `CLAUDE.md` as a local symlink to it + the lint gate (`scripts/lint.sh`, `tools/golangci-lint/`, the
    pre-push hook);
    relocate shared/edge code (error mapping, response envelope, middleware, config) into the

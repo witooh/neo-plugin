@@ -16,7 +16,8 @@ when the plugin is installed in another repo. Zero runtime token cost. Don't ref
 **Analyzer** (maps the target → `target-map.md`) → **Mapper** (diffs vs the blueprint → ordered
 slices in `plan.md`, its sole writer) → **Migrator** (executes one slice: `git mv` + import rewrite +
 convention-gap fill, behavior-preserving) → **Verifier** (per-slice `go build`/`vet`/`test`/golangci
-gate) → **Reviewer** (L2 fresh-eyes at the end). It plans-first (CP1 gate before any code), runs the
+gate) → **Reviewer** (L2 fresh-eyes at the end) and **Rule Auditor** (every rule against the code and the other
+rules, before any merge request). It plans-first (CP1 gate before any code), runs the
 slice loop continuously, and verifies with three layers (L1 `structurecheck.py` + L2 fresh-eyes + L3
 completeness). Per-target state is a resumable markdown plan at `<target>/docs/migration/plan.md`.
 
@@ -39,6 +40,11 @@ completeness). Per-target state is a resumable markdown plan at `<target>/docs/m
   substitutes init-project's sentinel module `example.com/neo/service` → the target's real module
   path. That literal lives in **two** places: `assets/structurecheck.py` (`SENTINEL_MODULE`) and
   `references/roles/migrator.md`. If init-project changes its sentinel (`scaffold.py`), update both.
+- **The denied config path is the target's, not the template's.** `migrator.md` S1 replaces it, `structurecheck.py`
+  (`check_config_denied`) reports a path that covers no config package, and the lint proof of `rule-auditor.md` shows
+  that the linter reports the import. Keep all three: a dead path leaves lint green.
+- **The rule audit is a gate, not advice.** `rule-auditor.md` owns it. It changes guides and lint config, never Go
+  code, and each row needs a file and line.
 - **`structurecheck.py` is a TRIPWIRE, not the gate.** It is stdlib-only, reads the file tree +
   imports (no Go toolchain, no build), and catches *structural* drift (layout, inward-only imports,
   the installed `.golangci.yaml` contract, old-dialect residue). The **authoritative** behavior + lint
@@ -89,7 +95,7 @@ references/
                                never-guess, cleanup, behavior-preservation, status, report-discipline
   migration-tracking.md        the slice progress axis + the resumable plan-file (Mapper + orchestrator)
   migrate-verifier.md          L2 fresh-eyes verifier contract (Reviewer point-to-reads this)
-  roles/<role>.md              distilled role capsule (Analyzer / Mapper / Migrator / Verifier)
+  roles/<role>.md              distilled role capsule (Analyzer / Mapper / Migrator / Verifier / Rule Auditor)
   templates/                   plan-template.md + target-map-template.md (content specs)
 assets/
   structurecheck.py           L1 structural-conformance tripwire (stdlib-only; mutation-tested)

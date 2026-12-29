@@ -43,7 +43,7 @@ Analyzed: <YYYY-MM-DD or session marker>
 - [ ] <other gaps>
 
 ## Cross-cutting
-- error handling: <where> · response envelope: <where> · middleware: <where> · config loader: <where>
+- error handling: <where> · response envelope: <where> · middleware: <where> · config packages: <each one, e.g. config/ or cmd/<binary>/config/>
 
 ## Error bodies across services
 | Upstream | Gateway decodes error body? (file:line) | Stub error shape (mockoon file) | Upstream body version |

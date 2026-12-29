@@ -30,7 +30,7 @@ existing test suite + golangci all green.
 
 ## S1: cross-cutting + install contract       (next unbuilt slice: elaborated to path level)
 Moves:
-- install `INIT_TEMPLATE/.golangci.yaml` → `<target>/.golangci.yaml`  (substitute example.com/neo/service → <target module>)
+- install `INIT_TEMPLATE/.golangci.yaml` → `<target>/.golangci.yaml`  (substitute example.com/neo/service → <target module>, and the denied `config` path → <each config package of the target>)
 - install `INIT_TEMPLATE/.kiro/steering/` → `<target>/.kiro/steering/`  (including INDEX.md; fill repo-instance.md with real contexts)
 - one rule file: `INIT_TEMPLATE/AGENTS.md` + the `keep` rows of target-map.md → `<target>/AGENTS.md`;
   `CLAUDE.md` → local symlink to it, named in `.gitignore`  (<what the target has now: none / which of the two / tracked or not>)
@@ -42,7 +42,7 @@ Moves:
 - create `internal/core/{domain,usecase}/` skeleton
 Steering: structure.md · app.md · handler.md (middleware + router) · domain.md (coded errors) ·
 repository.md (UUIDv7) · integration.md (httpclient)
-Verify: `go build ./... && go test ./... && golangci-lint run ./internal/... ./cmd/... ./config/...`
+Verify: `go build ./... && go test ./... && scripts/lint.sh --new-from-merge-base=`
 
 ## Rule conflicts                            (from target-map.md; "none" when there are none)
 | Old rule (file:line) | The other side (guide § section, or code) | Decision (CP1) |

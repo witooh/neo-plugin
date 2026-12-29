@@ -6,7 +6,7 @@ description: >
   contract: its frozen template + `.kiro/steering/` + `.golangci.yaml`). Plans the work as ordered,
   independently-verifiable SLICES (one bounded context each), moves each on a branch with `git mv`
   (behavior-preserving), and verifies per slice (go build/test/vet + golangci) plus a final
-  three-layer check (L1 `structurecheck.py` + L2 fresh-eyes + L3 completeness). Plan-first and
+  three-layer check (L1 script + L2 fresh-eyes + L3 completeness) and a rule audit. Plan-first and
   resumable via `<target>/docs/migration/plan.md`. Trigger on: "migrate project", "/migrate-project",
   "restructure an existing service", "refactor ให้เหมือน account-service", "ย้ายโครงสร้างโปรเจกต์",
   "จัดโครงสร้างใหม่ตาม account-service", "migrate service เดิมให้เข้าโครง", "ปรับโครงสร้าง service
@@ -43,7 +43,7 @@ codebase up to that blueprint, slice by slice, behavior-preserving and resumable
 ## Tools
 | Tool | Purpose |
 |---|---|
-| Sub-agent | Analyzer · Mapper · Migrator may write. Verifier and Reviewer are read-only (no write, edit, or commit). |
+| Sub-agent | Analyzer · Mapper · Migrator may write. Rule Auditor writes only `docs/migration/rule-audit.md`. Verifier and Reviewer are read-only (no write, edit, or commit). |
 | `Read` | Read `<target>/docs/migration/{plan,target-map}.md` (resume + route) and project context (`AGENTS.md`, `CLAUDE.md`, `go.mod`). |
 | `AskUserQuestion` | Get the target dir; **CP1** plan approval + each rule conflict; relay Open Questions. |
 
@@ -61,7 +61,8 @@ codebase up to that blueprint, slice by slice, behavior-preserving and resumable
   from the first `pending` / `in-progress` slice (skip to P3). Else → fresh (P1). A `target-map.md`
   without *Rules the repo already has* comes from an older version of this skill: before you resume,
   dispatch the Analyzer for that section only, then the Mapper to add it to the plan as a slice, and do CP1
-  for that slice.
+  for that slice. When the user asks only for a check of the rules of a service that was migrated before,
+  run the rule audit of P4 alone.
 - **P1: Analyze.** Dispatch **Analyzer** → `<target>/docs/migration/target-map.md`. **Boundary:** if
   it reports no Go code (empty dir) → STOP and point the user at `init-project`.
 - **P2: Plan.** Dispatch **Mapper** → `<target>/docs/migration/plan.md` (ordered slices). **[CP1]**
@@ -103,7 +104,13 @@ codebase up to that blueprint, slice by slice, behavior-preserving and resumable
   - **L3**: completeness sweep: from `target-map.md`, confirm every feature is present in the new
     layout, every slice in `plan.md` is `done`, and no old-dialect residue remains (dispatch a sweep
     if the reports don't already cover it).
-- **P5: Report.** Summary: target · slices done · the migration branch · verify results · residual
+  - **Rule audit (mandatory, before any merge request)**: dispatch **Rule Auditor** →
+    `<target>/docs/migration/rule-audit.md`. It compares every rule with the real code, and the guides with
+    each other and with the linter, with a file and line for each. Relay its `ask` rows to the user, dispatch
+    the **Migrator** to apply the `fix` rows (guides and lint config only, no Go code), then audit again.
+    While a row is open, there is no P5 and nobody opens the merge request.
+- **P5: Report.** Summary: target · slices done · the migration branch · verify results · the rule audit
+  (rules changed, and the list *Code that breaks a rule*) · residual
   concerns · next steps (review the branch diff, run the service, merge). Never auto-merge or push.
   Add what each developer does on their own machine, when it applies:
   - Their `CLAUDE.md` is still the old file, because git ignores it. After the pull they save what is only
@@ -116,7 +123,7 @@ ask into it). The per-slice migrate loop runs continuously: the plan was already
 each slice is gated by its own verify; per-slice checkpoints would only re-litigate the approved plan.
 
 ## Dispatch (point-to-read)
-Spawn a sub-agent with this prompt. Verifier and Reviewer are read-only (no write, edit, or commit). Analyzer, Mapper, and Migrator may write.
+Spawn a sub-agent with this prompt. Verifier and Reviewer are read-only (no write, edit, or commit). Analyzer, Mapper, and Migrator may write. Rule Auditor writes only its own file.
 ```
 # Role: <Name>  (role-id: <id>)
 Read first: <MIGRATE_DIR>/references/preamble.md + <MIGRATE_DIR>/references/roles/<role>.md
@@ -137,6 +144,7 @@ INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template   # blueprint stee
 - target map: <target>/docs/migration/target-map.md      # P2+ 
 - plan:       <target>/docs/migration/plan.md             # P3+
 - slice:      <slice id + scope>                          # Migrator/Verifier in P3
+- rule audit: <target>/docs/migration/rule-audit.md       # P4: Rule Auditor, then Migrator, then Reviewer
 
 End with Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 ```

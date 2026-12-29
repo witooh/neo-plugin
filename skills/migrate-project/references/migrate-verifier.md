@@ -15,7 +15,8 @@ pre-migration picture).
 1. **Conforms to the blueprint layout + dependency rule.** Confirm the target contains
    `.kiro/steering/INDEX.md`. Read the blueprint `INDEX.md`, then every guide it marks
    `inclusion: always`. Confirm the layout (`cmd/api/`, `internal/core/{domain,usecase}/`,
-   `internal/adapters/{repository,gateway,eventbus}/`, `internal/delivery/http/`, `config/`, `pkg/`).
+   `internal/adapters/{repository,gateway,eventbus}/`, `internal/delivery/http/`, `config/` or the config
+   packages that `repo-instance.md` names, `pkg/`).
    Confirm imports point **inward only**: grep that no
    `internal/adapters` / `internal/delivery` / `pkg` file imports `core/usecase` outward, that
    `core/domain` imports nothing outward, and that driven ports are **centralized** in
@@ -81,6 +82,10 @@ pre-migration picture).
    file the row names, each `covered` guide really says it, and each `conflict` follows its Decision in
    `plan.md`. A rule that is gone without a row or a Decision is a FAIL. `AGENTS.md` is a real file that
    repeats no guide. The branch adds no `CLAUDE.md` to git and removes none without a Decision.
+
+9. **The rule audit is true.** `docs/migration/rule-audit.md` exists, covers every guide, and has no open `fix` or
+   `ask` row. Pick ten rows yourself, at least one per `always` guide and one lint proof, and check each again from
+   the code. A wrong or missing piece of evidence is a FAIL: the whole audit runs again.
 
 ## Output
 A short report: each check PASS / FAIL with one line of evidence (`file:line`), then a final verdict
