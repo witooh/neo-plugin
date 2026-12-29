@@ -138,7 +138,7 @@ Error codes, their HTTP status and who raises them are in `errors.md`. Logging u
   `Data`, `Network`, `Configuration`, `Authentication`, `Authorization`, `Resource`, `Business`, `External`,
   `Rate` or `Timeout`. Without one the log says `UNKNOWN`. A coded error shows its code in the message, not
   in a field of its own. Add `logger.DBFields`, `CacheFields` or `KafkaFields` when you have their values.
-- `LoggingMiddleware` logs HTTP requests, so a handler does not: a failed one at `error` with its codes, a
+- `LoggingMiddleware` logs HTTP requests, so a handler does not: a failed one, even a 4xx, at `error`, a
   successful one at `debug`, which the default level `info` hides. The library does not redact or truncate;
   Fluentbit does.
 
