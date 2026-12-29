@@ -85,13 +85,13 @@ func (u *usecase) Exec(ctx context.Context, rawId string /* ... */) (/* ... */ e
 		return err
 	}
 	acc, err := u.Repo.GetById(ctx, id)
-	if err != nil {
-		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryDatabase))
-		return err
-	}
-	if acc == nil {
+	if errors.Is(err, repository.Err<Aggregate>NotFound) {
 		err := domain.New<Aggregate>NotFoundError()
 		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryResource))
+		return err
+	}
+	if err != nil {
+		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryDatabase))
 		return err
 	}
 	if err := acc.SomeCommand(/* ... */); err != nil {

@@ -50,10 +50,10 @@ func New<Aggregate>Repository(q *sqlc.Queries) repository.<Aggregate>Repository 
 
 func (r *<aggregate>Repository) GetById(ctx context.Context, id uuid.UUID) (*entity.<Aggregate>, error) {
 	row, err := r.Queries.Get<Aggregate>ById(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, repository.Err<Aggregate>NotFound
+	}
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
-		}
 		return nil, NewDBError(err)
 	}
 	return mapSqlc<Aggregate>ToDomain(row), nil
@@ -98,7 +98,8 @@ constraint violation where a caller must branch on it. `sql.ErrNoRows` for an **
 read becomes `(nil, nil)`; for a **required** read it becomes a sentinel declared beside the port
 (`repository.Err<Thing>NotFound`), and the usecase raises the not-found code. `Execute` returns
 every error as it is, also a failed begin or commit, so its caller passes a coded one (`*stderr.Error`)
-through and wraps anything else with `NewDBError`. The error contract is in `errors.md`.
+or a sentinel of the port through, and wraps anything else with `NewDBError`. The error contract is in
+`errors.md`.
 
 ## Transactions
 

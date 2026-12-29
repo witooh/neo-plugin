@@ -119,7 +119,10 @@ values (`.String()`). A handler that returns a port read-model directly needs no
 ```go
 package dto
 
-import "{{MODULE_PATH}}/internal/core/domain/entity"   // domain data types (plain import, distinct name)
+import (
+	"{{MODULE_PATH}}/internal/core/domain"
+	"{{MODULE_PATH}}/internal/core/domain/entity"
+)
 
 type <Resource><Op>Request struct {
 	Amount string `json:"amount" binding:"required"` // wire type, not decimal.Decimal
@@ -217,7 +220,7 @@ document that contract in `repo-instance.md` and render it directly, without cha
 other endpoints.
 
 If a handler must log a business event (rare: prefer the usecase), use
-`logger.Context(c)` and an event-name message; never `Fatal`/`Panic`.
+`logger.Context(c.Request.Context())` and an event-name message; never `Fatal`/`Panic`.
 
 ## Don'ts
 

@@ -44,7 +44,8 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
-    # A test must be able to fail, and code or a test that is commented out is deleted instead.
+    # A test must be able to fail, and commented-out code is deleted. commentedOutCode sees it only inside a
+    # function body, so a review looks for a whole function or test that is commented out.
     testifylint:
       disable-all: true
       enable:

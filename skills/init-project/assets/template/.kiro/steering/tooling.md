@@ -45,6 +45,8 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 - `nolintlint` fails on a `//nolint` without a linter name or a reason, and on one that hides nothing.
   `scripts/lint.sh` itself fails on the ignore comments that `nolintlint` cannot report. Neither can judge a
   reason, so a review reads each one: `git grep -n nolint -- '*.go'`.
+- `gocritic` sees commented-out code only inside a function body, so a review looks for a whole function or
+  test that is commented out.
 - The message of a rule says what to do instead, because the next reader is often an agent that acts on it.
 - The linter set is small on purpose: each one checks a rule of these guides or finds a bug. The
   only naming check is `errname` (`ErrX` for a sentinel, `XError` for a type), so snake_case usecase packages pass. Before you add one, count what it
