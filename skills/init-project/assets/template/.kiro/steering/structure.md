@@ -125,7 +125,7 @@ their `System()` form. A usecase holds the `Clock` or `Generator`. A domain serv
 | log line of a failure | the usecase, once. The domain and the adapters return the failure without logging it. A consumer logs what it rejects itself |
 | log line of an HTTP request | `LoggingMiddleware`. A handler logs neither the request nor the failure |
 | retry of an event | the consume loop (`messaging.md`) |
-| retry of an upstream call | the gateway, and only for a read. Nobody repeats a write whose outcome is unknown |
+| retry of an upstream call | the gateway, and only for a read. A write whose outcome is unknown is sent again only when sending it twice gives the same result as once |
 | config values | `cmd`, which passes each part its own values (`app.md`) |
 
 ## Logging and errors
