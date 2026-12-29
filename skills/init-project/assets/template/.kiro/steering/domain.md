@@ -52,14 +52,14 @@ package entity
 // from storage with Restore<Aggregate>, read through getters, mutate through commands.
 type <Aggregate> struct {
 	id        uuid.UUID
-	status    Status
+	status    domain.Status
 	createdAt time.Time
 	// ...
 }
 
 // Getters: pointer receiver for entities (mutable identity).
-func (a *<Aggregate>) Id() uuid.UUID     { return a.id }
-func (a *<Aggregate>) Status() Status     { return a.status }
+func (a *<Aggregate>) Id() uuid.UUID         { return a.id }
+func (a *<Aggregate>) Status() domain.Status { return a.status }
 
 // New<Aggregate>: creation factory. Sets only the fields the caller supplies; DB-generated
 // fields (id, timestamps) stay zero so the DB fills them. Invariants that can fail are
@@ -67,7 +67,7 @@ func (a *<Aggregate>) Status() Status     { return a.status }
 // just the aggregate. (If a creation invariant must be enforced here, New may return
 // (*<Aggregate>, error) instead.)
 func New<Aggregate>(p New<Aggregate>Param) *<Aggregate> {
-	return &<Aggregate>{status: StatusActive /* ... */}
+	return &<Aggregate>{status: domain.StatusActive /* ... */}
 }
 
 // Restore<Aggregate>: reconstitution factory, REPOSITORY ONLY. Bypasses invariant
@@ -87,8 +87,7 @@ Rules:
   (its identity + invariants), nothing else. A value *resolved during an operation*, from an upstream
   or a computation: that is **not persisted** (response-only, excluded from the cache projection) does
   **not** belong as a field: holding it there forces a setter, and a re-attach hack after the repository
-  returns a fresh instance. Return it from the usecase instead (see `usecase.md`; this
-  service's worked example is in `repo-instance.md`).
+  returns a fresh instance. Return it from the usecase instead (`usecase.md`).
 - `New<Aggregate>Param` / `Restore<Aggregate>Param` are exported plain structs (the only exported writable surface).
 - A getter that forgets `()` is a method value: it **compiles** but assertions fail at runtime. Always call getters.
 

@@ -62,6 +62,7 @@ tests/e2e/
     specs/*            one spec per feature; arrange stub → call endpoint → assert envelope + side effects
     helpers/           request client, fixtures, sentinel IDs
     <global-setup>     bring up / wait for the stack (+ setup / teardown / config)
+    .env.test          local test values only, never a secret: it is in Git on purpose
 ```
 
 Arrange the stub (pick the sentinel) → call the endpoint → assert the **full envelope** (HTTP

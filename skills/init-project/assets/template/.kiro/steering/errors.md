@@ -149,8 +149,8 @@ Handlers **never choose a status or write an error body**. They call `c.Error(er
 ### Inbound messaging — `internal/delivery/consumer`
 
 A consumer has no HTTP body, but its errors still use catalog codes, which show in the logged error message.
-Name the consumer in `raisedBy` (`Order Event Consumer`). Retry / commit behavior is decided by the
-consumer, not by the code.
+Name the consumer in `raisedBy` (`Order Event Consumer`). The consumer decides
+when to retry and commit (`messaging.md`). It may use the code to decide.
 
 ### Composition root — `cmd/api`
 
