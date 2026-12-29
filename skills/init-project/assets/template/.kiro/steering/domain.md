@@ -5,174 +5,40 @@ fileMatchPattern: "**/internal/core/domain/**"
 
 # Domain Layer
 
-`internal/core/domain` is the model: pure business rules, with no HTTP, SQL, logging or framework types.
-`structure.md` has the import rules.
+The model: pure business rules, with no HTTP, SQL, log or framework type. `structure.md` says which folder each
+kind of code goes in.
 
-## Split per technical layer
+## Aggregates
 
-The model is split into one package per **technical layer** (stereotype), shared across every
-bounded context: **not** one package per context. Driven ports are **centralized** in
-`repository/` (plus `event/` for event-bus ports); external-system gateways are the one
-exception and stay under `integration/<sys>/`.
-
-```
-core/domain/
-  enums.go                  package domain: ALL typed string/enum constants (one flat root file)
-  errors.go                 package domain: catalog code refs + stderr constructors (HTTP status via ErrorHandler)
-  errorcatalog/             package errorcatalog: embedded Appendix-E catalog (schema in errors.md)
-  entity/                   package entity: ALL domain data types: aggregates + their component
-                            value objects + computed results + read-models (private fields, factories, commands)
-  service/                  package service: stateless domain services (package functions), one file per service
-  repository/               package repository: ALL driven persistence ports (one interface per file);
-                            prefix names to keep them distinct (<contextA>_dailyamount.go, <contextB>_dailyamount.go)
-  event/                    package event: EventPublisher & other event-bus ports + domain event definitions
-  integration/<sys>/        EXTERNAL systems: one package per upstream
-    gateway.go              driven PORT interface + its param/result types (see integration.md)
-    readmodels.go           read-models the core consumes (plain data, no behavior)
-```
-
-> The package clause is the **layer folder name** (`package entity` / `service` / `repository` /
-> `event`; the root `enums.go` / `errors.go` are `package domain`). Cross-layer refs inside the
-> domain are qualified: `entity` imports `domain` for enums; `repository` / `event` / `service`
-> import `entity` for the aggregates & value objects they speak in. `integration/<sys>` keeps one
-> package per upstream. Dependency order is acyclic: `domain` ← `entity` ← {`repository`, `event`} ← `service`.
-
-The concrete aggregates, services, and ports for this service are in `repo-instance.md`.
-
-## Aggregates: fully encapsulated
-
-Fields are **private**. Read through getters; never expose or mutate a field directly.
-Construct only through factories; change state only through command methods.
-
-```go
-// Package entity holds all aggregates, value objects & read-models.
-package entity
-
-// <Aggregate> ... All fields are private: create with New<Aggregate>, reconstitute
-// from storage with Restore<Aggregate>, read through getters, mutate through commands.
-type <Aggregate> struct {
-	id        uuid.UUID
-	status    domain.Status
-	createdAt time.Time
-	// ...
-}
-
-// Getters: pointer receiver for entities (mutable identity).
-func (a *<Aggregate>) Id() uuid.UUID         { return a.id }
-func (a *<Aggregate>) Status() domain.Status { return a.status }
-
-// New<Aggregate>: creation factory. Sets only the fields the caller supplies; DB-generated
-// fields (id, timestamps) stay zero so the DB fills them. Invariants that can fail are
-// validated by domain services (RequireX, see below) before construction, so New returns
-// just the aggregate. (If a creation invariant must be enforced here, New may return
-// (*<Aggregate>, error) instead.)
-func New<Aggregate>(p New<Aggregate>Param) *<Aggregate> {
-	return &<Aggregate>{status: domain.StatusActive /* ... */}
-}
-
-// Restore<Aggregate>: reconstitution factory, REPOSITORY ONLY. Bypasses invariant
-// checks (the row was already valid when written). Mirrors every persisted column.
-func Restore<Aggregate>(p Restore<Aggregate>Param) *<Aggregate> {
-	return &<Aggregate>{id: p.Id, status: p.Status, createdAt: p.CreatedAt /* ... */}
-}
-
-// Command methods: the only way to change state. No Set<Field>; name by intent.
-func (a *<Aggregate>) Activate(/* ... */) error { /* guard, then mutate */ }
-```
-
-Rules:
-- **No setters.** Mutation = an intent-named command method that protects invariants
-  (`Activate`, `ApplyFinalRate`, `ReplaceStatusFlags`: never `SetX`), even for a one-field replace.
-- **Persistent state only: no transient field.** An aggregate holds the state that is persisted
-  (its identity + invariants), nothing else. A value *resolved during an operation*, from an upstream
-  or a computation: that is **not persisted** (response-only, excluded from the cache projection) does
-  **not** belong as a field: holding it there forces a setter, and a re-attach hack after the repository
-  returns a fresh instance. Return it from the usecase instead (`usecase.md`).
-- `New<Aggregate>Param` / `Restore<Aggregate>Param` are exported plain structs (the only exported writable surface).
-- A getter that forgets `()` is a method value: it **compiles** but assertions fail at runtime. Always call getters.
-
-### ⚠️ JSON gotcha
-
-Private fields are invisible to `encoding/json` → `json.Marshal` silently yields `{}`.
-**Before encapsulating any aggregate, grep for `json.Marshal` / `json.Unmarshal` of it**
-(idempotency cache, event payloads). If found, add marshalers that project through the
-restore param:
-
-```go
-func (a *<Aggregate>) MarshalJSON() ([]byte, error)      { return json.Marshal(a.toRestoreParam()) }
-func (a *<Aggregate>) UnmarshalJSON(b []byte) error { /* unmarshal into param → *a = *Restore<Aggregate>(p) */ }
-```
-
-Unit tests miss this (stubs don't round-trip); e2e catches it. Rebuild before e2e.
+- **All fields are private.** Read through getters, create with `New<Aggregate>`, and change state only through a
+  command method named by its intent (`Activate`, `ApplyFinalRate`). There is no setter, not even for one field.
+- **A command protects the invariants** and returns a coded domain error when it may not run.
+- **`Restore<Aggregate>` rebuilds an aggregate from stored data** and skips the checks. Only a repository, an
+  `UnmarshalJSON` and a test may call it.
+- **It holds persisted state only.** The usecase returns a value that was only resolved during the operation
+  next to the aggregate (`usecase.md`).
+- `New` and `Restore` take an exported `…Param` struct. A field that the database fills stays empty in `New`.
+- **An aggregate that is marshalled to JSON, for a cache or an event, needs its own `MarshalJSON` and
+  `UnmarshalJSON`.** Private fields give `{}` without an error, and so does a `MarshalJSON` with a pointer receiver
+  on a value.
 
 ## Value objects
 
-Immutable → **value receiver** getters, factory only (no Restore unless reconstituted
-independently, no command methods).
+Immutable, with value receivers and a factory. No command, and no `Restore` unless it is stored on its own.
 
-```go
-func (v <ValueObject>) Amount() decimal.Decimal { return v.amount }
-```
+## Domain services
 
-## Domain services: package functions
+Package functions without state, one file per service. They take entities, values and ports, and return a result or
+a coded domain error. They do no IO of their own.
 
-Logic spanning entities / not owned by one aggregate. **Stateless package functions** , 
-no `struct{}` receiver, no globals (precompute package-level `var` for constants only).
+## Ports
 
-```go
-// Domain services are package functions in the `service` package (one <service>.go per service) , 
-// pure business logic spanning aggregates. Depends only on entity types + driven ports. Never HTTP/log/IO.
-package service
+- One interface per file, in terms of `entity` types, never rows or wire types.
+- When two contexts need a port with a similar name, prefix the file and the interface with the context.
+- A required read that finds nothing returns a sentinel declared beside the port (`Err<Aggregate>NotFound`).
+- A port to an external system has its own package (`integration.md`).
 
-func RequireUnderAggregateLimit(ctx context.Context, repo repository.<Aggregate>Repository, agg *entity.<Aggregate> /* ... */) error {
-	// read via the port, decide, return a typed domain error (constructor from package domain)
-	return domain.NewLimitExceededError(/* ... */)
-}
-```
+## Events
 
-## Driven ports (centralized in `repository/` + `event/`)
-
-One interface per file, in terms of `entity` types, never rows. Usecases and domain services consume the
-port, and an adapter implements it (`repository.md`, `integration.md`).
-
-```go
-// repository/<aggregate>.go: a driven persistence port, in the central repository package.
-// Implemented in internal/adapters/repository/postgres.
-package repository
-
-import "{{MODULE_PATH}}/internal/core/domain/entity"
-
-type <Aggregate>Repository interface {
-	GetById(ctx context.Context, id uuid.UUID) (*entity.<Aggregate>, error)
-	Create(ctx context.Context, /* ... */) (*entity.<Aggregate>, error)
-}
-```
-
-Other ports follow the same shape: `repository/cache.go` (`Cache`), `repository/<x>.go`
-(`NumberGenerator`) and `event/eventpublisher.go` (`EventPublisher`). When two contexts need a port with a
-similar name, prefix the file (`repository/<contextA>_dailyamount.go`).
-
-The clock and id generation are not ports (`structure.md`, *Ambient capabilities*). A domain service takes
-the value, such as `calculateAge(birthDate string, now time.Time)`.
-
-## Domain events
-
-Domain event definitions live in the `event` package (`event/events.go`), alongside the
-event-bus ports: exported fields, the published contract.
-
-```go
-package event
-type <Aggregate>Opened struct { /* exported fields: the published contract */ }
-```
-
-## Integration read-models (`integration/<sys>`)
-
-An external system is its own context under `integration/<sys>` (package `<sys>`).
-It holds the driven port (`gateway.go`, see `integration.md`) and the **read-models** the core
-consumes (`readmodels.go`: read-models the core needs from the upstream). These are plain
-data the adapter maps the upstream wire DTO into; no behavior.
-
-## Coded errors
-
-`errors.md` is the contract. The domain owns the `Ref`s, their constructors and `ErrorRefs()` in the root
-`errors*.go` files, and integration ports declare plain sentinels or typed errors instead of codes.
+A domain event is an exported struct with exported fields. The publisher maps it to the wire contract
+(`messaging.md`).

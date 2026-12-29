@@ -20,14 +20,14 @@ INIT_TEMPLATE = <MIGRATE_DIR>/../init-project/assets/template
 ```
 
 Read `INDEX.md` first, then every guide it marks `inclusion: always`, before doing any work. Read the
-steering guide for **every layer you touch** before you touch it. These guides carry verbatim-shaped
-skeletons and the gotchas tests miss: you should not need to read `account-service` source to learn
-a pattern. **The steering is the source of truth.**
+steering guide for **every layer you touch** before you touch it. These guides have the
+rules, not code samples: take the shape of a file from the code of the target and of the template that already
+follows them. **The steering is the source of truth.**
 
 **Group-dir casing.** The bounded-context dirs directly under `internal/core/domain/` and
 `internal/core/usecase/` are **lowercase**: the context's package name, identical on both layers and
-to the blueprint (`account`, `accountpool`; never `Account`/`AccountPool`). The usecase skeleton's
-`<context>` slot is that lowercase name, never a PascalCase aggregate. `structurecheck.py` fails on
+to the blueprint (`account`, `accountpool`; never `Account`/`AccountPool`). In the guides
+`<context>` is that lowercase name, never a PascalCase aggregate. `structurecheck.py` fails on
 any uppercase group dir.
 
 **A pattern not covered by steering → stop, ask, do not improvise** (`structure.md` § "When a

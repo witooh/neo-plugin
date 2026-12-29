@@ -2,184 +2,73 @@
 inclusion: always
 ---
 
-# Errors — common error code standard (common-lib `stderr` / `stdresp` v2.3.0+)
+# Errors
 
-The **single** guide for errors in every layer. It wins on error matters only, and `repo-*.md` wins where
-this service differs (`INDEX.md`). Sources: the Common Error Code HLD v0.3 on the team design board ("Neobank - Project › REQ - Technical") and
-common-lib `README.md` § "Error codes (`responseCode` / `errorCode`)".
+The one guide for errors in every layer. The standard belongs to common-lib (`stderr` and `stdresp`, v2.3.0 or
+newer): its README, "Error codes", has the format and the API.
 
-`<PREFIX>` is this service's 2–3 letter code prefix (this repo: see `repo-instance.md`). It must not
-collide with another service's — taken: `ACC CUS PRD PAY GLM BOT CST FRD`. Examples use the neutral
-`Order` domain.
+## What a caller sees
 
-## The contract (what a caller sees)
+- An error answers exactly `responseCode`, `errorCode` and `errorMessage`. The status follows `responseCode`, and
+  no code in this repo sets one.
+- `errorMessage` is for logs and support, never text for a customer. Upstream, driver or panic text never goes
+  into it: that is the cause, which is only logged.
 
-Every outbound HTTP error answers exactly this body — nothing else, no correlation id, no serviceId:
+## Which code
 
-```json
-{"responseCode": "002", "errorCode": "<PREFIX>-2001", "errorMessage": "Order is not active"}
-```
+| `responseCode` | Use it when | Status | Code |
+|---|---|---|---|
+| `001` | the request is wrong | 400 | reserved: `<PREFIX>-1001` for a missing or empty value, `<PREFIX>-1002` for a wrong format, range, length or enum |
+| `002` | a business rule says no | 400 | `2xxx`–`7xxx`, grouped by domain |
+| `003` | what was asked for does not exist | 404 | `2xxx`–`7xxx` |
+| `004` | a duplicate or a conflict | 409 | `2xxx`–`7xxx` |
+| `005` | a dependency did not process the call, so repeating it is safe | 503 | `8xxx`, one per dependency |
+| `006` | a dependency may have processed the call: check before repeating it | 504 | `8xxx`, another one per dependency |
+| `999` | anything without a code, so a defect | 500 | reserved: `<PREFIX>-9001` |
 
-- `errorMessage` is for **logs and support**, not customer wording — the BFF maps `errorCode` to the
-  channel's text. The correlation id travels in header `x-correlation-id` and on every log line.
-- **HTTP status follows `responseCode`** (common-lib owns the table); no code here sets a status:
+- `<PREFIX>` has 2 or 3 letters and belongs to one service. Ask before you pick a new one.
+- A failure reason that is stored in a table is not an error code. Keep the two apart.
 
-  | responseCode | meaning | HTTP |
-  |---|---|---|
-  | `001` | request validation failed | 400 |
-  | `002` | business rule violation | 400 |
-  | `003` | resource not found | 404 |
-  | `004` | duplicate / conflicting request | 409 |
-  | `005` | downstream unavailable — **not processed**, safe to retry | 503 |
-  | `006` | downstream timeout — **outcome unknown**, check status before retry | 504 |
-  | `999` | unexpected error | 500 |
+## The catalog
 
-- **Code ranges** (`<PREFIX>-NNNN`): `1xxx` validation → `001` · `2xxx–7xxx` business, grouped by
-  domain → `002/003/004` · `8xxx` downstream, per dependency (each service, DB, cache, event bus,
-  vendor) **one code for `005` and another for `006`** · `9xxx` unexpected → `999`.
-- **Reserved by common-lib** (never declared here, render with our prefix): `1001` mandatory field
-  missing (`stderr.MandatoryFieldMissing`), `1002` invalid field format (`stderr.InvalidFieldFormat`),
-  `9001` unexpected (`stderr.UnexpectedError`). Any error without a catalog code — a raw `error`, a
-  panic — becomes `9001`; its text is logged, never returned.
+`internal/core/domain/errorcatalog/errors.json` has one row per code that this service declares. The service does
+not start with an invalid catalog.
 
-## The catalog — `internal/core/domain/errorcatalog/errors.json`
+- A code is a row, a `Ref`, one constructor and an entry in `ErrorRefs()`, always all four. Delete a
+  constructor that nobody calls.
+- `message` has at most 255 bytes. A Thai character is 3 bytes.
+- `condition` says when the error happens. Always fill it in.
+- `raisedBy` names who returns the code, joined by `", "`: the usecase's package name in Title Case
+  (`cancel_order` → `Cancel Order`), or a Title Case name for a source that is no usecase (`Order Event Consumer`).
+  `All` stands alone, and only on an `8xxx` code that every usecase raises.
 
-Appendix-E as data. `embed.go` embeds it; `cmd/api` loads it at startup. One line per entry, exactly
-these keys — common-lib rejects any other key and **the service will not start**:
+## Who does what
 
-```json
-{"prefix": "<PREFIX>", "errors": [
-  {"code": "<PREFIX>-2001", "responseCode": "002", "message": "Order is not active", "condition": "order is CLOSED or CANCELLED", "raisedBy": "Cancel Order, Ship Order"}
-]}
-```
+- **Domain** declares the codes and the only constructors. A business error has no cause. A validation error names
+  its field: `NewMandatoryFieldMissingError(field, detail)` or `NewInvalidFieldFormatError(field, detail)`.
+- **A port** declares its failures as plain sentinels or typed errors, without a code. The usecase decides what
+  they mean.
+- **Repository** wraps a driver failure with `NewDBError`, the only coded error that an adapter returns.
+- **Gateway, cache and event bus** return the port's failure or the plain error, never a code (`integration.md`).
+- **Usecase** picks the code where the decision is made. It maps every port failure to a domain constructor with
+  the cause, and passes an error that already has a code through. It never returns a plain error, and it adds
+  its name to `raisedBy`.
+- **A side effect that may fail** without changing the outcome, such as publishing after the commit, is logged
+  at `warn` and not returned.
+- **Handler** calls `c.Error(err)` and returns. It never chooses a status or writes an error body. A bind failure
+  goes through `shared.HandleValidationError`.
+- **Consumer** has no body to answer, but uses the same codes in its log.
+- **Exception:** an inbound partner contract with its own error body is rendered as that contract says. Record it
+  in `repo-instance.md`.
 
-- `message` — 1–255 **bytes** UTF-8. A Thai character is 3 bytes (~85 Thai characters max); over the
-  limit `LoadCatalog` fails and the service will not start.
-- `condition` — required; when the error happens (Thai or English, no length limit).
-- `raisedBy` — required; who raises it, names joined by `", "` (comma + space):
-  - a **usecase** is named by its `<operation>` package in Title Case —
-    `usecase/order/cancel_order` → `Cancel Order`. Never a nickname: it is the usecase whose `Exec` returns the code, whoever built it.
-  - a source that is **not a usecase** (Kafka consumer, background job, middleware) gets a Title Case
-    name in the Account Service style, e.g. `Order Event Consumer`.
-  - `All` only as the whole value and only on an `8xxx` code every usecase raises. No `All …`
-    variants, routes (`PATCH /orders`), paths or lowercase names.
-
-## Layer by layer
-
-### Domain — `internal/core/domain/errors*.go` (`package domain`)
-
-Declares the codes and the only constructors: one `Ref` per catalog row, one constructor per code, and
-`ErrorRefs()` listing every `Ref`. `errors.go` shows the shape with the database code. A business code
-has no cause (`stderr.New(ErrOrderNotActive, nil)`). Validation wraps the two reserved codes:
-
-```go
-func NewMandatoryFieldMissingError(field, detail string) error {
-	return stderr.NewField(stderr.MandatoryFieldMissing, field, errors.New(detail))
-}
-
-func NewInvalidFieldFormatError(field, detail string) error {
-	return stderr.NewField(stderr.InvalidFieldFormat, field, errors.New(detail))
-}
-```
-
-- The cause is logged, never rendered. `NewField` appends `": <field>"` to `errorMessage`.
-- Split validation by meaning: "required / empty" → `NewMandatoryFieldMissingError` (1001); format,
-  range, enum, length → `NewInvalidFieldFormatError` (1002).
-- `entity` factories and `service` functions return these constructors directly.
-- Persisted failure reasons (`domain.Code*` UPPER_SNAKE constants stored in a DB column) are **not**
-  API codes; keep them separate from `Ref`s.
-- **`integration/<sys>/gateway.go`** declares the upstream's error vocabulary as plain Go errors —
-  sentinels (`var ErrUnavailable = errors.New("inventory: unavailable")`) or typed structs
-  (`type RejectedError struct{ ResponseCode string }`). They carry **no catalog code**: the usecase
-  decides what they mean.
-
-### Usecase — `internal/core/usecase/<context>/<operation>/exec.go`
-
-**The usecase picks the code**, at the point the decision is made:
-
-```go
-func mapReserveError(err error) error {
-	switch {
-	case errors.Is(err, inventory.ErrOutOfStock):
-		return domain.NewOutOfStockError()
-	case errors.Is(err, inventory.ErrTimeout):
-		return domain.NewInventoryTimeoutError(err)
-	default:
-		return domain.NewInventoryUnavailableError(err)
-	}
-}
-```
-
-- Map every port error with `errors.Is` / `errors.As` to a domain constructor. A dependency that
-  fails or answers unusably → its `8xxx` constructor with the cause; a timeout whose outcome is
-  unknown → its `006` constructor.
-- Return a domain constructor or an error that already carries a code — **never** a raw `error`,
-  `fmt.Errorf` text, or a legacy `stderr.New…Error` (it would render `9001`).
-- Log the reason before returning (`usecase.md`); the error itself carries no log fields.
-- A best-effort side effect (event publish after the outcome is decided) is logged and **not**
-  returned — the caller's outcome stands.
-- Add the usecase's name to `raisedBy` of every code it raises.
-
-### Driven adapters — `internal/adapters/**`
-
-- **Gateway** (`adapters/gateway/<sys>/http`): translate HTTP status / upstream codes into the
-  `integration/<sys>` sentinels or typed errors. Never return a catalog code, never a raw transport
-  error without wrapping it in the port's "unavailable" sentinel.
-- **Repository** (`adapters/repository/postgres`): wrap every driver error with `NewDBError(err)`
-  (→ the DB `8xxx` code). Classify a constraint the caller must branch on
-  (`IsDuplicateEntryError` → SQLSTATE `23505`) and let the usecase turn it into a business code.
-  `sql.ErrNoRows` on an optional read → `(nil, nil)`; on a required read → a sentinel of the port, and the usecase raises the not-found code.
-- **Event bus** (`adapters/eventbus/kafka`): return the producer error; the usecase decides (usually
-  log, not fail).
-
-### Delivery — `internal/delivery/http`
-
-Handlers **never choose a status or write an error body**. They call `c.Error(err)` and return
-(`handler.md` has the code), never `c.JSON(status, …)` or `c.AbortWithStatus`.
-
-- Bind / JSON errors go through `shared.HandleValidationError` → `stdresp.FromBind`: empty body or
-  missing `required` field → `1001`, anything else → `1002`. A tag or type error names the field.
-- `middleware.Setup` registers, in this order: correlation id → request id → logging →
-  `stdresp.ErrorHandler(catalog)` → recovery. When request audit is enabled, place it after request id
-  and before logging. Logging sits **outside** the error handler so every error line carries
-  `errorCode` / `responseCode`; recovery turns a panic into `9001`.
-- Exception: an inbound partner contract with its own body (e.g. a clearing house's `responseCode`)
-  writes that contract directly and does not use this body — document it in `repo-instance.md`.
-
-### Inbound messaging — `internal/delivery/consumer`
-
-A consumer has no HTTP body, but its errors still use catalog codes, which show in the logged error message.
-Name the consumer in `raisedBy` (`Order Event Consumer`). The consumer decides
-when to retry and commit (`messaging.md`). It may use the code to decide.
-
-### Composition root — `cmd/api`
-
-`Run` loads the catalog and checks every `ErrorRefs()` entry against it before it opens any connection
-(`loadErrorCatalog` in `app.go`). An invalid catalog stops the service.
-
-## Tests
-
-| What | Where | Assert |
-|---|---|---|
-| constructor → code | `domain/errors_test.go` | `stderr.HasCode(err, domain.ErrX)`; cause kept with `ErrorIs` |
-| catalog matches the code | `errorcatalog/embed_test.go` (shipped) | it loads, and its rows equal `ErrorRefs()` |
-| usecase rejection | `<operation>/exec_test.go` | `assert.True(t, stderr.HasCode(err, domain.ErrX))` |
-| middleware / handler body | `middleware_test.go`, handler tests | full body with `assert.JSONEq` (incl. panic → `9001`) |
-| e2e | `tests/e2e/specs/*.e2e.ts` | assert `responseCode`, `errorCode`, `errorMessage` and exactly those 3 keys |
+Never use the old API (`GinErrorHandler`, `stderr.NewBusinessRuleError` and the other typed constructors): the
+caller gets `9001`.
 
 ## Adding or changing an error
 
-1. Pick the range and `responseCode` from the tables above.
-2. Add the catalog row, the `Ref`, its constructor and its entry in `ErrorRefs()`.
-3. Raise it from the usecase, and add that usecase to `raisedBy`. Do the same when a new usecase raises
-   an existing code.
-4. Add the tests above, then update the endpoint's `### Error Responses` in
-   `bruno/<resource>/<endpoint>.yml` and the Appendix-E table in `README.md`.
-
-## Don'ts
-
-- ✗ The old API: `stdresp.GinErrorHandler(serviceID)`, `stderr.NewBusinessRuleError`,
-  `NewResourceNotFoundError`, `NewValidationError`, `NewServiceError`, `NewInternalServerError`. They all
-  render `9001`.
-- ✗ Upstream, driver or panic text in the body. It goes to the log through the cause.
-- ✗ A constructor nobody calls. Only review catches it.
+1. Pick the class and the range from the table.
+2. Add the four parts of the catalog, and raise it in the usecase. A new usecase that raises an existing code
+   also goes into `raisedBy`.
+3. Test the constructor's code, each rejection of the usecase (`stderr.HasCode`), and the whole body in a handler
+   or e2e test.
+4. Update the endpoint's `### Error Responses` in `bruno/` and the Appendix-E table in `README.md`.
