@@ -9,13 +9,13 @@ migration: deterministic, no judgment. A slice is `done` only when **every** gat
 
 ## The gate (run at the target root; capture the result, not the whole log)
 1. `go build ./...`: compiles.
-2. `go vet ./internal/... ./cmd/... ./config/...`: clean.
+2. `go vet ./...`: clean.
 3. `go test ./...`: the **existing** tests stay green. This is the behavior-preservation proof: a
    refactor that breaks (or needs deleting) a test changed behavior. A disabled / removed test to
    make this pass is a FAIL: report it. The one exception: a test / e2e spec whose only change is
    the expected error body + status moving to `{ responseCode, errorCode, errorMessage }` (the S1
    error-code step `plan.md` declares `BREAKING`, `preamble.md` §3).
-4. `golangci-lint run ./internal/... ./cmd/... ./config/...` (pinned `go tool -modfile=tools/golangci-lint/go.mod …` form if `tools/golangci-lint/` exists), the depguard / forbidigo **architecture
+4. `scripts/lint.sh --new-from-merge-base=`, which lints the whole repo (before S1 installs it: `golangci-lint run`), the depguard / forbidigo **architecture
    contract**. A cross-layer import or an ambient call (`time.Now` / `uuid.New` / `rand` / `os.Getenv`) inside core **fails**
    here: that is the conformance signal, not a style nit. Compare to the pre-migration baseline: a
    refactor may not *increase* the issue count. A new `//nolint` or a loosened `.golangci.yaml` that

@@ -39,7 +39,6 @@ REQUIRED_DIRS = [
     "internal/core/usecase",
     "internal/delivery/http",
     "internal/adapters",
-    "config",
 ]
 
 # Old-dialect residue: (relative path, needs_code, message). Present → DRIFT.
@@ -107,10 +106,22 @@ def go_files_under(root: Path, rel: str):
                     continue
 
 
+def config_packages(root: Path) -> list[str]:
+    """Every package named config: config/ in the blueprint, one per binary (cmd/<binary>/config/) in some repos."""
+    found = []
+    for dirpath, dirs, files in pruned_walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        if Path(dirpath).name == "config" and any(f.endswith(".go") and not f.endswith("_test.go") for f in files):
+            found.append(Path(dirpath).relative_to(root).as_posix())
+    return sorted(found)
+
+
 def check_layout(root: Path) -> None:
     for rel in REQUIRED_DIRS:
         if not (root / rel).is_dir():
             drift("(layout)", f"missing blueprint dir {rel}/")
+    if not (root / "config").is_dir() and not config_packages(root):
+        drift("(layout)", "missing blueprint dir config/")
 
 
 def check_residue(root: Path) -> None:
@@ -227,6 +238,36 @@ def check_error_codes_and_uuid(root: Path) -> None:
                              "migration (repository.md)")
 
 
+def depguard_denies(text: str) -> dict[str, list[str]]:
+    """The denied packages of each depguard rule in a .golangci.yaml, read by line: no YAML parser in the stdlib."""
+    denies: dict[str, list[str]] = defaultdict(list)
+    rule = ""
+    for line in text.splitlines():
+        if key := re.match(r"\s*([\w-]+):\s*$", line):
+            if key[1] not in ("files", "allow", "deny"):
+                rule = key[1]
+        elif pkg := re.match(r"""\s*- pkg:\s*["']?([^"'\s]+)""", line):
+            denies[rule].append(pkg[1])
+    return denies
+
+
+def check_config_denied(root: Path, module: str, text: str) -> None:
+    """Core and pkg may not import the service config. A deny path that is not where the config is checks nothing,
+    and lint stays green."""
+    denies, configs = depguard_denies(text), config_packages(root)
+    for rule in ("core", "pkg"):
+        for rel in configs:
+            path = f"{module}/{rel}"
+            if rule == "pkg" and rel.startswith("pkg/"):
+                continue
+            if not any(path.startswith(denied) for denied in denies[rule]):  # depguard matches by prefix
+                drift("(contract)", f"rule {rule} does not deny {path}: core and pkg may import the config (migrator.md)")
+        for denied in denies[rule]:
+            if configs and denied.startswith(module) and denied.endswith("/config") \
+                    and denied[len(module) + 1:] not in configs:
+                drift("(contract)", f"rule {rule} denies {denied}, which is no package here: it checks nothing (migrator.md)")
+
+
 def check_contract(root: Path, module: str | None) -> None:
     gl = root / ".golangci.yaml"
     if not gl.is_file():
@@ -240,6 +281,8 @@ def check_contract(root: Path, module: str | None) -> None:
             drift(gl.name, f"sentinel module {SENTINEL_MODULE} not substituted to the target module path")
         elif module and module not in text:
             note(gl.name, f"depguard does not reference the target module {module}, confirm the layer rules are wired")
+        if module:
+            check_config_denied(root, module, text)
     if not (root / ".kiro/steering/INDEX.md").is_file():
         drift("(contract)", ".kiro/steering/INDEX.md not installed: steering guides are not discoverable")
     if not (root / ".kiro/steering/structure.md").is_file():

@@ -38,8 +38,15 @@ the slice and hand it to the Verifier.
 ## S1: install the contract
 - Copy `INIT_TEMPLATE/.golangci.yaml` into the target (replacing any existing lint config), then
   **substitute** the sentinel module `example.com/neo/service` → the target's real module path (read
-  from its `go.mod`) everywhere in the depguard rules. This is the one substitution; the steering
-  placeholders (`{{MODULE_PATH}}`, `<context>`, …) stay intact.
+  from its `go.mod`) everywhere in the depguard rules. The steering placeholders (`{{MODULE_PATH}}`,
+  `<context>`, …) stay intact.
+- **Point the config rule at the config of this repo.** The template denies `<module>/config` to core (rule
+  `core`) and to `pkg` (rule `pkg`). List the real config packages with `go list ./... | grep '/config$'`. When
+  they are elsewhere (`cmd/api/config`, `cmd/consumer/config`), replace that entry in **both** rules with one entry
+  per package, and write the difference in `repo-instance.md`. A path that is no package here checks nothing, and
+  lint stays green. So prove it: in a scratch copy, import each config package from a file in
+  `internal/core/usecase/` and from one in `pkg/`, run `scripts/lint.sh --new-from-merge-base=`, and put the
+  depguard lines it prints in your report.
 - **common-lib v2.3.0 + error code standard (BREAKING: error body)**: when `target-map.md` flags a
   pin below `v2.3.0`, a removed symbol (`ServiceIdMiddleware`, `ErrorLoggingMiddleware`,
   `GetServiceId`, `ContextKey_ServiceId`), or legacy error rendering (`GinErrorHandler`, `stderr`
