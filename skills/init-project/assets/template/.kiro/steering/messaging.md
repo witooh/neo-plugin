@@ -31,7 +31,7 @@ Inbound events come in through `internal/delivery/consumer/`, outbound events go
 | Result | Then |
 |---|---|
 | processed, or not for this service | commit |
-| a failure that may pass, such as a database that is down | wait, then process the same event again |
+| a failure that may pass, such as a database that is down | wait, then process the same event again; `structure.md` says when an upstream write may be sent again |
 | a failure that cannot pass, or no retries left | store the event and the reason in a dead letter, then commit |
 | the dead letter cannot be stored | do not commit: try again, or stop the process with an error |
 | the service is shutting down | do not commit the unfinished event |
