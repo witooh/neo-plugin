@@ -29,7 +29,7 @@ Table lives on the service `search_path` (no schema prefix in the migration). E2
 
 ## Middleware
 
-- **Ordering**: CorrelationId → RequestId → Audit → LoggingMiddleware → ErrorHandler → Recovery, matching payment-gateway and the shared `errors.md`. Identity is set before capture; Audit wraps response rendering and recovery.
+- **Ordering**: CorrelationId → RequestId → Audit → LoggingMiddleware → ErrorHandler → Recovery, matching payment-gateway and the shared `handler.md`. Identity is set before capture; Audit wraps response rendering and recovery.
 - Capture request body, restore `c.Request.Body` for handlers, wrap the writer, `c.Next()`, then INSERT, then the client sees the response.
 - Body `ContentLength` or actual bytes over 1MB: abort 413, still write a FAILED row (`raw_request` = `[truncated: request body too large]`).
 - `persistAuditLog`: `writer == nil` is a no-op (tests pass `nil`). Insert error is logged and swallowed. Auditing never changes the HTTP outcome.

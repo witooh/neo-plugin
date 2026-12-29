@@ -54,15 +54,15 @@ pre-migration picture).
    present in the new layout. Every slice in `plan.md` is `done`. Nothing silently dropped.
 
 6. **Standard images (when `Dockerfile` / `docker-compose*.yaml` / `.gitlab-ci.yml` exist).**
-   Tags match `INIT_TEMPLATE/.kiro/steering/tooling.md` § *Standard images*:
+   Tags match the files of `INIT_TEMPLATE` (`tooling.md` § *Standard images* has the rule):
    compose `valkey/valkey-bundle:8-alpine`, `postgres:17-alpine`, `apache/kafka:4.1.0`,
    `mockoon/cli:9.7.0`;
    Dockerfile `public.ecr.aws/docker/library/golang:1.26-alpine` then
    `public.ecr.aws/docker/library/alpine:3.21` (fail on `alpine:latest`);
    CI golang `public.ecr.aws/docker/library/golang:1.26`. Fail on
    `apache/kafka:3.7.0`, plain `valkey/valkey:…`, or ECR Hub mirrors for postgres/redis in
-   local compose. Optional extras (kafka-ui, localstack, migrate runner)
-   must stay on that allow-list. A node or docker CI image, if present, must be
+   local compose. An extra image that the template
+   does not use (kafka-ui, localstack) has a fixed tag, never `latest`. A node or docker CI image, if present, must be
    `public.ecr.aws/docker/library/node:22-alpine` /
    `public.ecr.aws/docker/library/docker:28.5.1` (job-scoped dind `28.5.1-dind` on `e2e-test` only).
 

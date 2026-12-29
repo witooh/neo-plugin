@@ -7,14 +7,14 @@ with no setup. Your job is to confirm that claim by reading the project (and, if
 You did **not** generate it: trust nothing until you have checked it.
 
 You are given: the **target dir** and the intended **module path / service name / service id /
-error prefix**.
+postgres schema / error prefix**.
 
 ## Check each of these and report PASS/FAIL with evidence
 
 1. **Runs without Docker, never panics on infra.** Read `cmd/api/app.go` + `cmd/api/http.go` +
    `cmd/api/main.go`. Confirm `Run()` starts the HTTP server and dials Postgres **best-effort**: a
-   missing/unreachable DB must `logger.Warn` and continue, **not** `logger.Panic`. (A panic on a failed
-   HTTP *bind* is fine.) If `go` is available, actually run it: `cd <dir> && go build -o /tmp/v ./cmd/api
+   missing/unreachable DB must `logger.Warn` and continue, **not** `logger.Panic`. (A failed HTTP
+   *bind* logs `service.exited` and exits 1.) If `go` is available, actually run it: `cd <dir> && go build -o /tmp/v ./cmd/api
    && /tmp/v &` then `curl -fsS localhost:8080/health` should return `{"status":"ok"}` with nothing else
    running; kill it after. Clean up the port first if needed.
 
@@ -41,8 +41,8 @@ error prefix**.
 
 5. **Steering intact + generic.** `.kiro/steering/` carries the generic guides; the per-layer guides
    still use placeholders (`{{MODULE_PATH}}`, `<context>`). `.kiro/steering/repo-instance.md` reads as an
-   **empty service** ("no bounded contexts yet"), with the placeholder table resolved to the real
-   module/name/id. `AGENTS.md` is a real file that points at the steering as the source of truth and does
+   **empty service** ("_none yet_" for its contexts, aggregates and external systems), with the real
+   module, name, id and prefix in its table. `AGENTS.md` is a real file that points at the steering as the source of truth and does
    not repeat a guide. `CLAUDE.md` is a symlink to it (`readlink CLAUDE.md` prints `AGENTS.md`), and
    `git check-ignore AGENTS.md CLAUDE.md` prints only `CLAUDE.md`.
 
@@ -60,7 +60,7 @@ error prefix**.
    `public.ecr.aws/docker/library/alpine:3.21` (fail on `alpine:latest`).
    `.gitlab-ci.yml` `prepare-mod` / `test` / `lint` use `public.ecr.aws/docker/library/golang:1.26`;
    `e2e-test` uses `docker:28.5.1` + job-scoped `docker:28.5.1-dind` + `node:22-alpine`.
-   See `.kiro/steering/tooling.md` § *Standard images*. Fail on
+   `.kiro/steering/tooling.md` § *Standard images* has the rule. Fail on
    `apache/kafka:3.7.0`, plain `valkey/valkey:…`, or ECR Hub mirrors for postgres/redis.
 
 8. **GitLab CI shape.** `.gitlab-ci.yml` has `workflow.auto_cancel`, Go module `cache` paths

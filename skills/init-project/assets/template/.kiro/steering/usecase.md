@@ -5,188 +5,35 @@ fileMatchPattern: "**/internal/core/usecase/**"
 
 # Usecase Layer
 
-Application services that orchestrate **one operation**. They depend on port interfaces from the domain
-`repository`, `event` and `integration/<sys>` packages. Business decisions go to the domain, and side
-effects go through ports.
+One operation: it asks the ports, lets the domain decide, and turns every failure into a coded error.
 
-## One operation = one package
+## Shape
 
-```
-internal/core/usecase/<context>/<operation>/  # <operation> = snake_case of the method, e.g. cancel_order
-    usecase.go                            # the CONTRACT (interface + Params + struct + New)
-    exec.go                               # the IMPLEMENTATION (Exec + helpers + co-located models)
-```
+- The package is `internal/core/usecase/<context>/<operation>/`, and its name is the folder name, underscores
+  included.
+- `usecase.go` is the contract: the interface `<Op>Usecase` with the single method `Exec`, the `Params` struct with
+  the ports, the unexported `usecase` struct, and `New(Params)`, which returns the interface.
+- `exec.go` is the flow. The input, the result and the private helpers of the operation live in the same package.
+- `ctx` is the first parameter and goes into every port call.
+- When the operation needs one method of a wide port, declare a narrow interface in `usecase.go` and take that.
+- A helper that several operations of one context need goes in `<context>/shared/`.
 
-- Folder name = `snake_case(<Op>)`. The package clause is the folder name verbatim
-  (underscores are fine: lint does not check package names).
-- The interface is `<Op>Usecase`; the method is always `Exec`.
-- Shared helpers used by several operations of one domain go in `<context>/shared/`.
+## Rules
 
-## `usecase.go`: the contract (always this shape)
+- **Business decisions belong to the domain.** The usecase orders the steps.
+- **Never** a second exported method, an HTTP status, a gin type or SQL here.
+- **A response-only value**, resolved during the operation and not stored, is returned next to the aggregate. Never
+  put it on the aggregate.
+- **Every failure gets its code here** (`errors.md`) and is logged here, once (`structure.md`).
 
-```go
-// Package <operation> implements the <Op> use case of the <Aggregate>.
-package <operation>
+## Splitting a large operation
 
-// <Op>Usecase is the inbound port for the <Op> handler; *usecase satisfies it.
-type <Op>Usecase interface {
-	Exec(ctx context.Context, /* inputs */) (/* result, */ error)
-}
-
-// Params holds the dependencies of the use case. Persistence/event ports come from the
-// centralized "{{MODULE_PATH}}/internal/core/domain/repository" (and .../event) packages.
-type Params struct {
-	Repo repository.<Aggregate>Repository
-	// <Upstream>Adapter <sys>.<Upstream>   // add driven ports as needed (from integration/<sys>)
-}
-
-// usecase is the unexported application service. Construct it with New.
-type usecase struct {
-	Repo repository.<Aggregate>Repository
-}
-
-// New builds the use case from its dependencies.
-func New(p Params) <Op>Usecase {
-	return (*usecase)(&p)
-}
-```
-
-`usecase` and `Params` must have **identical fields** so `(*usecase)(&p)` compiles.
-`New` returns the **interface**, so callers (handlers, the composition root) depend on
-the contract, not the struct.
-
-### Narrow dependency interfaces (ISP)
-
-When the operation needs only a slice of a wide port, declare a **local** narrow
-interface in `usecase.go` and accept that in `Params`. The full adapter satisfies it
-structurally: no wiring change.
-
-```go
-// <X>Reader is the slice of <sys>.<Upstream> this operation needs.
-type <X>Reader interface {
-	Lookup(ctx context.Context, id string) (*<sys>.<Upstream>Data, error)
-}
-type Params struct { Adapter <X>Reader }
-```
-
-## `exec.go`: the implementation
-
-```go
-package <operation>
-
-func (u *usecase) Exec(ctx context.Context, rawId string /* ... */) (/* ... */ error) {
-	l := logger.Context(ctx)
-
-	l.Debug("<context>.<operation>.started", logger.String("id", rawId))
-
-	id, err := shared.ParseId(rawId)
-	if err != nil {
-		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryValidation))
-		return err
-	}
-	acc, err := u.Repo.GetById(ctx, id)
-	if errors.Is(err, repository.Err<Aggregate>NotFound) {
-		err := domain.New<Aggregate>NotFoundError()
-		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryResource))
-		return err
-	}
-	if err != nil {
-		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryDatabase))
-		return err
-	}
-	if err := acc.SomeCommand(/* ... */); err != nil {
-		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryBusiness))
-		return err
-	}
-	if err := u.Repo.Save(ctx, acc); err != nil {
-		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryDatabase))
-		return err
-	}
-	l.Info("<context>.<operation>.succeeded", logger.String("id", rawId))
-	return nil
-}
-```
-
-Rules:
-- **`ctx` is the first parameter** and is threaded into every port/repo call.
-- **Models co-locate.** Request/result structs that belong to this operation live in
-  `exec.go` (or a sibling file in the package), not in a shared models package.
-- **Return a value resolved during the operation next to the aggregate**, as in
-  `Exec(...) (*<Aggregate>, <value>, error)`, when it is in the response but not persisted. `domain.md`
-  says why it is not a field.
-- **Private helpers** for this operation live here too.
-- **Logging happens at the usecase boundary**, not in `domain`. Use `logger.Context(ctx)`,
-  dot-separated event names, and `logger.Err(err, category)`: levels and the category
-  list live in `structure.md` § *Logging and errors*. A failure the caller caused (a 4xx) is `Warn`, any
-  other failure is `Error`. Do not log HTTP method/path/body
-  here (`LoggingMiddleware` does). `Fatal` / `Panic` are forbidden in `Exec`.
-- **The usecase picks the error code.** Map integration-port sentinels / typed errors with
-  `errors.Is` / `errors.As` to domain constructors (`errors.md`). Pass an already-coded error
-  through; never return a raw port error, free-text `fmt.Errorf`, or legacy `stderr` constructor.
-  Add this operation's Title Case package name to each raised catalog row's `raisedBy`.
-  Log a best-effort side-effect failure without changing the operation's decided outcome.
-
-## Splitting impl files: earn the split
-
-A complex operation may split `exec.go` into step files: but each split must **earn
-its place** as a distinct step of the flow, and folds back when it stops:
-
-- A file holding a **single helper with a single caller** folds into that caller's file.
-- Co-locate a concern's pieces: the function that orchestrates a concern lives with
-  the helpers it drives (e.g. background-document assembly sits with its task builders).
-- Pull a self-contained mechanism (idempotency, cache plumbing, retry) out of
-  `exec.go` into its own concern file (e.g. `idempotency.go`) when inlining it would
-  bury the `Exec` orchestration: `exec.go` should read as the flow, not the plumbing.
-- Keep a split only when it isolates a genuine step a reader would look for by name
-  (the validation gate, a dispatch branch, …).
-
-## Decompose a large operation into sub-packages
-
-When file-splitting is no longer enough: a `usecase` struct with **many ports** that every
-method can reach (no boundary), a flow that **dispatches to branches** (one per variant),
-tests that must mock a dozen deps to exercise one concern: promote the step files
-to **sub-packages by concern**. The operation package becomes a thin orchestrator over
-cohesive components.
-
-```
-internal/core/usecase/<context>/<operation>/
-    usecase.go        # contract: interface + Params (raw ports) + slim struct (components only) + New (wires)
-    exec.go           # orchestrator: gate → validator checklist → dispatch (reads as the flow)
-    shared/           # tiny stateless helpers reused across sub-packages (no sibling deps)
-    validation/       # Validator{ports}       : RequireX gate checks
-    idempotency/      # Guard{cache, repo}     : FindExisting / CacheOpened / HandleDuplicate
-    documents/        # Service{port}          : fire-and-forget side effect
-    <branchA>/        # Opener{Deps}           : one branch (open.go / campaign.go / gateway.go)
-    <branchB>/        # Opener{Deps}           : the other branch
-```
-
-The decomposed operation for this service (its sub-packages + branch openers) is in
-`repo-instance.md`.
-
-Rules:
-- **One sub-package = one component struct** (`Validator`/`Guard`/`Service`/`Opener`) holding
-  **only the deps it uses**, built by a constructor. Few deps → `NewX(a, b)`; many → a `Deps`
-  struct (`NewOpener(Deps{...})`) so the call site reads by name.
-- **The orchestrator struct holds only components** (`{idempotency, validator, <branchA>, <branchB>}`),
-  never raw ports. `New` builds the **shared** components as locals (documents, idempotency,
-  validator) and injects the **same instance** into each branch opener's `Deps`; `Exec` reads
-  as a checklist (`u.idempotency.FindExisting` → `u.validator.RequireX…` → `u.<branch>.Open`).
-- **External surface is unchanged.** The inbound interface and `New(Params)` keep their
-  signatures: `Params` still lists the raw ports the caller injects; `cmd/api` wiring and
-  mocks don't change. (`New` is no longer `(*usecase)(&p)`: it constructs components.)
-- **Imports point inward only; a child never imports the parent.** parent → every sub-package;
-  branch/opener → `shared`/`validation`/`idempotency`/`documents`. A side effect used by the
-  branch openers (documents, idempotency) **must be its own sub-package**, not a flat file in
-  the parent: a flat file forces `branch → parent` and cycles.
-- **Constructors guarantee non-nil components** → no nil-receiver guards (`if g == nil`), they
-  are dead code; guard the *configured-absent* case via the field the constructor stored (`if g.cache == nil`).
-- **Cut the deps your change made dead:** a port in `Params` that no flow uses any more leaves `Params`,
-  the struct and the `cmd/api` field.
-
-## Don'ts
-
-- ✗ A second exported method besides `Exec`. New behavior = new package.
-- ✗ Exposing the `usecase` struct, or returning it from `New`.
-- ✗ Importing another usecase package, a handler, or a concrete adapter.
-- ✗ HTTP status codes, gin types, or SQL here: those belong to the adapters.
-- ✗ `logger.Fatal` / `logger.Panic` in `Exec`: unrecoverable startup only (`structure.md`).
+- Split `exec.go` only for a step that a reader would look for by name, or for a mechanism that hides the flow,
+  such as idempotency. A file with one helper and one caller folds back into its caller.
+- When the struct holds many ports, the flow branches per variant, or a test needs a dozen mocks for one concern,
+  move the steps into sub-packages, and record the split in `repo-instance.md`:
+  - Each sub-package has one component with only the ports it uses, built by a constructor.
+  - The operation's own struct holds only components. `Exec` reads as the flow: gate, validate, dispatch.
+  - A sub-package never imports its parent. What several branches need becomes a sub-package of its own.
+  - `<Op>Usecase` and `New(Params)` stay as they were, so the wiring does not change.
+- When a change leaves a port unused, remove it from `Params`, the struct and `cmd`.

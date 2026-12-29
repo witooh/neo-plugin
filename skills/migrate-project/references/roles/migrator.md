@@ -116,9 +116,10 @@ the slice and hand it to the Verifier.
   or with an empty Decision in `plan.md` § *Rule conflicts*, stop: `NEEDS_CONTEXT`. Whatever the target has
   now (neither rule file, one, or both), S1 ends like this:
   - **`.kiro/steering/`**: every blueprint guide verbatim (generic, placeholders kept), and the repo's own
-    guides beside them: `repo-instance.md` with its real bounded contexts + driven ports, each guide that the
+    guides beside them: `repo-instance.md` with its real names and differences, each guide that the
     blueprint does not have, and a `repo-<topic>.md` for a kept rule about one layer, path or task such as
-    e2e. `INDEX.md` has a row for each of them.
+    e2e. `INDEX.md` has a row for each of them. A kept line that is no rule, such as a requirement
+    (`INDEX.md` § *What belongs in a guide*), goes to `README.md` or `CONTEXT.md` instead.
   - **`AGENTS.md`**: a real file made from `INIT_TEMPLATE/AGENTS.md`. Its intro describes this service, its
     commands all exist here, and *Rules of this repo* holds the kept rules that every session needs. It
     repeats no guide.
@@ -148,7 +149,7 @@ the slice and hand it to the Verifier.
   count per linter instead of fixing existing code: it is the lint baseline for the later slices.
 - **Standard images**: when the slice touches `Dockerfile` / `docker-compose*.yaml` /
   `.gitlab-ci.yml` (or S1 installs tooling contract and those files already exist), align tags
-  to `INIT_TEMPLATE/.kiro/steering/tooling.md` § *Standard images*:
+  to the files of `INIT_TEMPLATE` (`tooling.md` § *Standard images* has the rule):
   compose `valkey/valkey-bundle:8-alpine`, `postgres:17-alpine`, `apache/kafka:4.1.0`,
   `mockoon/cli:9.7.0` (empty `placeholder.json` until the first upstream);
   Dockerfile `public.ecr.aws/docker/library/golang:1.26-alpine` then
