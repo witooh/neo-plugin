@@ -21,9 +21,9 @@ when you open those files.
 - [ ] New external dependency → add a narrow interface + its data contracts in its integration context, `internal/core/domain/integration/<sys>/gateway.go`. (A non-gateway driven port, cache / publisher / generator, lives in the centralized `repository` (or `event`) package, e.g. `repository/cache.go`.)
 
 ## 3. Repository (`repository.md`)
-- [ ] Add the query in `queries/*.sql`; `make db-gen` to regenerate.
-- [ ] Implement the new interface method in `postgres/<aggregate>.go`; map rows via `Restore<Aggregate>`; wrap errors with `NewDBError`.
 - [ ] Schema change → a **new** migration (never edit a shipped one). First table → also add the migration step to the CI `e2e-test` job (`tooling.md`).
+- [ ] Add the query in `queries/*.sql`; `make db-gen` to regenerate. It reads the tables from the migrations.
+- [ ] Implement the new interface method in `postgres/<aggregate>.go`; map rows via `Restore<Aggregate>`; wrap errors with `NewDBError`.
 
 ## 4. Usecase (`usecase.md`)
 - [ ] Create the package `internal/core/usecase/<context>/<operation>/`.
@@ -40,7 +40,7 @@ when you open those files.
 
 ## 7. Wiring (`cmd/api`, `app.md`)
 - [ ] In `cmd/api/http.go` `buildHandlers` (or `consumer.go`): construct the usecase via `New(Params{...})` and inject it into the handler/processor. Import the centralized `repository` / `event` ports it needs (alias only integration packages whose name collides with a handler, e.g. `dm<sys>`).
-- [ ] `cmd/api/adapters.go`: construct any new outbound adapter (returns a port interface).
+- [ ] `cmd/api/adapters.go`: construct any new outbound adapter (`app.md` says what it returns).
 - [ ] Add the handler to `router.Handlers` (see `handler.md`).
 
 ## 8. Config (`app.md`)

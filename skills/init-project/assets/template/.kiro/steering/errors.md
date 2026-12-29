@@ -4,8 +4,8 @@ inclusion: always
 
 # Errors — common error code standard (common-lib `stderr` / `stdresp` v2.3.0+)
 
-The **single** guide for errors in every layer; when another guide disagrees, this file wins. Sources:
-the Common Error Code HLD v0.3 on the team design board ("Neobank - Project › REQ - Technical") and
+The **single** guide for errors in every layer. It wins on error matters only, and `repo-*.md` wins where
+this service differs (`INDEX.md`). Sources: the Common Error Code HLD v0.3 on the team design board ("Neobank - Project › REQ - Technical") and
 common-lib `README.md` § "Error codes (`responseCode` / `errorCode`)".
 
 `<PREFIX>` is this service's 2–3 letter code prefix (this repo: see `repo-instance.md`). It must not
@@ -35,8 +35,8 @@ Every outbound HTTP error answers exactly this body — nothing else, no correla
   | `999` | unexpected error | 500 |
 
 - **Code ranges** (`<PREFIX>-NNNN`): `1xxx` validation → `001` · `2xxx–7xxx` business, grouped by
-  domain → `002/003/004` · `8xxx` downstream, **one code per dependency** (each service, DB, cache,
-  event bus, vendor) → `005/006` · `9xxx` unexpected → `999`.
+  domain → `002/003/004` · `8xxx` downstream, per dependency (each service, DB, cache, event bus,
+  vendor) **one code for `005` and another for `006`** · `9xxx` unexpected → `999`.
 - **Reserved by common-lib** (never declared here, render with our prefix): `1001` mandatory field
   missing (`stderr.MandatoryFieldMissing`), `1002` invalid field format (`stderr.InvalidFieldFormat`),
   `9001` unexpected (`stderr.UnexpectedError`). Any error without a catalog code — a raw `error`, a
@@ -58,7 +58,7 @@ these keys — common-lib rejects any other key and **the service will not start
 - `condition` — required; when the error happens (Thai or English, no length limit).
 - `raisedBy` — required; who raises it, names joined by `", "` (comma + space):
   - a **usecase** is named by its `<operation>` package in Title Case —
-    `usecase/order/cancel_order` → `Cancel Order`. Never a nickname: the name must match the package that calls the constructor.
+    `usecase/order/cancel_order` → `Cancel Order`. Never a nickname: it is the usecase whose `Exec` returns the code, whoever built it.
   - a source that is **not a usecase** (Kafka consumer, background job, middleware) gets a Title Case
     name in the Account Service style, e.g. `Order Event Consumer`.
   - `All` only as the whole value and only on an `8xxx` code every usecase raises. No `All …`
@@ -128,7 +128,7 @@ func mapReserveError(err error) error {
 - **Repository** (`adapters/repository/postgres`): wrap every driver error with `NewDBError(err)`
   (→ the DB `8xxx` code). Classify a constraint the caller must branch on
   (`IsDuplicateEntryError` → SQLSTATE `23505`) and let the usecase turn it into a business code.
-  `sql.ErrNoRows` on an optional read → `(nil, nil)`; on a required read → the not-found constructor.
+  `sql.ErrNoRows` on an optional read → `(nil, nil)`; on a required read → a sentinel of the port, and the usecase raises the not-found code.
 - **Event bus** (`adapters/eventbus/kafka`): return the producer error; the usecase decides (usually
   log, not fail).
 
@@ -137,14 +137,14 @@ func mapReserveError(err error) error {
 Handlers **never choose a status or write an error body**. They call `c.Error(err)` and return
 (`handler.md` has the code), never `c.JSON(status, …)` or `c.AbortWithStatus`.
 
-- Bind / JSON errors go through `shared.HandleValidationError` → `stdresp.FromBind`: empty body →
-  `1001`, wrong type → `1002` with the field, anything else → `1002`.
+- Bind / JSON errors go through `shared.HandleValidationError` → `stdresp.FromBind`: empty body or
+  missing `required` field → `1001`, anything else → `1002`. A tag or type error names the field.
 - `middleware.Setup` registers, in this order: correlation id → request id → logging →
   `stdresp.ErrorHandler(catalog)` → recovery. When request audit is enabled, place it after request id
   and before logging. Logging sits **outside** the error handler so every error line carries
   `errorCode` / `responseCode`; recovery turns a panic into `9001`.
 - Exception: an inbound partner contract with its own body (e.g. a clearing house's `responseCode`)
-  writes that contract directly and does not use this body — document it in `handler.md`.
+  writes that contract directly and does not use this body — document it in `repo-instance.md`.
 
 ### Inbound messaging — `internal/delivery/consumer`
 
@@ -174,7 +174,7 @@ consumer, not by the code.
 3. Raise it from the usecase, and add that usecase to `raisedBy`. Do the same when a new usecase raises
    an existing code.
 4. Add the tests above, then update the endpoint's `### Error Responses` in
-   `bruno/<domain>/<endpoint>.yml` and the Appendix-E table in `README.md`.
+   `bruno/<resource>/<endpoint>.yml` and the Appendix-E table in `README.md`.
 
 ## Don'ts
 

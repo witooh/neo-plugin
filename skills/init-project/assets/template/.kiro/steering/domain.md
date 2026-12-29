@@ -26,7 +26,7 @@ core/domain/
   repository/               package repository: ALL driven persistence ports (one interface per file);
                             prefix names to keep them distinct (<contextA>_dailyamount.go, <contextB>_dailyamount.go)
   event/                    package event: EventPublisher & other event-bus ports + domain event definitions
-  integration/<sys>/        EXTERNAL read-only domains: one package per upstream (UNCHANGED)
+  integration/<sys>/        EXTERNAL systems: one package per upstream
     gateway.go              driven PORT interface + its param/result types (see integration.md)
     readmodels.go           read-models the core consumes (plain data, no behavior)
 ```
@@ -35,7 +35,7 @@ core/domain/
 > `event`; the root `enums.go` / `errors.go` are `package domain`). Cross-layer refs inside the
 > domain are qualified: `entity` imports `domain` for enums; `repository` / `event` / `service`
 > import `entity` for the aggregates & value objects they speak in. `integration/<sys>` keeps one
-> package per upstream. Dependency order is acyclic: `domain` ← `entity` ← {`repository`, `event`, `service`}.
+> package per upstream. Dependency order is acyclic: `domain` ← `entity` ← {`repository`, `event`} ← `service`.
 
 The concrete aggregates, services, and ports for this service are in `repo-instance.md`.
 
@@ -45,7 +45,8 @@ Fields are **private**. Read through getters; never expose or mutate a field dir
 Construct only through factories; change state only through command methods.
 
 ```go
-package entity: aggregates, value objects & read-models all live in the entity package
+// Package entity holds all aggregates, value objects & read-models.
+package entity
 
 // <Aggregate> ... All fields are private: create with New<Aggregate>, reconstitute
 // from storage with Restore<Aggregate>, read through getters, mutate through commands.
@@ -167,7 +168,7 @@ type <Aggregate>Opened struct { /* exported fields: the published contract */ }
 
 ## Integration read-models (`integration/<sys>`)
 
-An external system is its own read-only context under `integration/<sys>` (package `<sys>`).
+An external system is its own context under `integration/<sys>` (package `<sys>`).
 It holds the driven port (`gateway.go`, see `integration.md`) and the **read-models** the core
 consumes (`readmodels.go`: read-models the core needs from the upstream). These are plain
 data the adapter maps the upstream wire DTO into; no behavior.

@@ -13,7 +13,7 @@ grouped by resource, mirroring the handler packages.
 bruno/
     opencollection.yml         collection root
     environments/<env>.yml     variables per environment (baseUrl, IDs, sentinels)
-    <resource>/<operation>.yml one request per usecase endpoint (e.g. order/get-order.yml)
+    <resource>/<endpoint>.yml  one request per endpoint, in kebab-case (e.g. order/get-order.yml)
     <resource>/folder.yml      folder info + auth/headers (every folder that holds requests)
     README.md
 ```
@@ -48,7 +48,7 @@ variables:
     value: ""                                       # filled at runtime by a prior request
 ```
 
-## Request: `<resource>/<operation>.yml`
+## Request: `<resource>/<endpoint>.yml`
 
 Top-level order is `info → http → runtime → settings → docs`.
 

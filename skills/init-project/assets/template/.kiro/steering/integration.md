@@ -23,7 +23,7 @@ One `gateway.go` per upstream (read-models may move to a sibling
 `readmodels.go`, see `domain.md`).
 
 ```go
-// Package <sys> is the read-only integration context for the <Upstream> system: it holds the
+// Package <sys> is the integration context for the <Upstream> system: it holds the
 // driven (outbound) port the core requires plus its data contracts. Interfaces + data only.
 package <sys>   // e.g. product
 
@@ -46,8 +46,7 @@ adapters/gateway/<sys>/
         adapter.go        # Config + unexported adapter struct + NewHTTPAdapter → <sys>.<Upstream>
         <operation>.go    # one file per method body (request build → call → map)
         *_dto.go          # upstream wire DTOs + mapping to integration/domain types
-    domain/
-        errors.go         # sentinel-error translation for this upstream
+        errors.go         # upstream failure → the port's sentinels (declared in integration/<sys>)
 ```
 
 ```go
@@ -114,8 +113,8 @@ Method bodies (in `<operation>.go`):
 
 The `Cache` port lives in the centralized `repository` package , 
 `internal/core/domain/repository/cache.go` (`repository.Cache`). Same adapter shape: the constructor
-returns that port. The cache adapter wraps the low-level Redis client in
-`internal/adapters/repository/redis`.
+returns that port. It takes the `go-redis` client that `cmd/api` opens with
+`internal/adapters/repository/redis`, so it does not import that adapter.
 
 ```go
 import "{{MODULE_PATH}}/internal/core/domain/repository"

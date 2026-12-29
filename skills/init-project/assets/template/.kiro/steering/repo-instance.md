@@ -9,6 +9,10 @@ instance** they point to: its real bounded contexts, driven ports, and any decom
 operation's case-study. Reuse: a new service rewrites *this* file; every other steering file
 copies across unchanged (they carry no repo names).
 
+It wins over the generic guides on the facts of this service and where the service differs from them
+(`INDEX.md`). To record a difference, name the guide rule it replaces, and set this file to
+`inclusion: always` here and in `INDEX.md`.
+
 > **Status: freshly scaffolded.** This service has **no bounded contexts yet**: it builds and
 > serves `GET /health` only. Whoever adds the first domain fills in the sections below in the same
 > change, with the aggregate, ports, and usecase it adds. Until then they are intentionally empty.

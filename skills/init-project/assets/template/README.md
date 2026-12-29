@@ -69,7 +69,7 @@ each layer lives in `.kiro/steering/` (`INDEX.md` lists the guides).
 go run ./cmd/api                       # or: make run-api
 curl -sf http://localhost:8080/health  # {"status":"ok"}
 ```
-Postgres/Redis are dialed **best-effort**: the skeleton serves `/health` even with nothing else running.
+Postgres is dialed **best-effort**, and Redis and Kafka not yet: the skeleton serves `/health` even with nothing else running.
 
 ### Full stack in Docker
 ```bash
@@ -93,7 +93,7 @@ make compose-down      # tear down (removes volumes)
 ## Adding a feature
 
 Follow `.kiro/steering/new-feature-checklist.md`. If a pattern isn't in the steering, ask first and
-add the decision to the guide that owns it (see `structure.md`). To deliver a Jira card with the `neo`
+add the decision to `repo-instance.md` (see `structure.md`). To deliver a Jira card with the `neo`
 skill, run `/neo <card>` from the workspace folder that holds this repo, not from inside it.
 
 ## Error codes (Appendix-E)

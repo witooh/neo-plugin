@@ -22,7 +22,7 @@ internal/adapters/repository/postgres/
     seed/              # seed data conventions
 
 internal/adapters/repository/redis/   # low-level Redis client
-internal/adapters/repository/cache/   # cache adapter → repository.Cache (wraps redis; see integration.md)
+internal/adapters/repository/cache/   # cache adapter → repository.Cache (see integration.md)
 
 sqlc.yaml              # at the REPO ROOT: points queries/schema/out at the postgres dirs above
 ```
@@ -62,7 +62,7 @@ func (r *<aggregate>Repository) GetById(ctx context.Context, id uuid.UUID) (*ent
 
 - Constructor returns the **interface** so the composition root depends on the contract.
 - One repo type satisfying two interfaces returns the **concrete** instead (can't return
-  two interfaces); that is the only allowed exception.
+  two interfaces); that is the only exception for a repository.
 
 ## Mapper: row → aggregate via Restore
 
@@ -95,15 +95,26 @@ they never return a raw `pgconn`/`pq` error upward and they do **not** log, the 
 logs with `logger.Err(err, logger.CategoryDatabase)` and, when it has the timing, `logger.DBFields`.
 A separate helper (`IsDuplicateEntryError`, checking pg code `23505`) classifies a specific
 constraint violation where a caller must branch on it. `sql.ErrNoRows` for an **optional**
-read becomes `(nil, nil)`; for a **required** read it becomes
-the domain's not-found constructor (a `2xxx` code with `003` → 404). A transaction helper
-passes an already-coded error (`*stderr.Error`) through and wraps anything else with `NewDBError`. The error contract is in `errors.md`.
+read becomes `(nil, nil)`; for a **required** read it becomes a sentinel declared beside the port
+(`repository.Err<Thing>NotFound`), and the usecase raises the not-found code. `Execute` returns
+every error as it is, also a failed begin or commit, so its caller passes a coded one (`*stderr.Error`)
+through and wraps anything else with `NewDBError`. The error contract is in `errors.md`.
 
 ## Transactions
 
-`transactor.go` provides the tx boundary; a multi-write operation runs its steps inside
-one transaction and commits/rolls back atomically. Keep the tx scope inside the
-repository method (or a transactor passed in): usecases stay persistence-agnostic.
+A repository method owns its transaction: it runs its steps in `Transactor.Execute` (`transactor.go`), which
+commits or rolls back. A query joins that transaction only through `WithTx`. `r.Queries` alone writes on
+another connection, and a rollback does not undo it. So every query that can run inside `Execute` goes through
+one helper, `queriesFrom(ctx, r.Queries).<Query>(…)`:
+
+```go
+func queriesFrom(ctx context.Context, q *sqlc.Queries) *sqlc.Queries {
+	if tx, ok := ctx.Value(postgresTxKey{}).(*sql.Tx); ok && tx != nil {
+		return q.WithTx(tx)
+	}
+	return q
+}
+```
 
 ## sqlc workflow
 
