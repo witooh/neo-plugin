@@ -65,8 +65,7 @@ shapes the response via `dto.New<Resource>Response`.
 > **Domain imports.** The per-layer domain packages (`entity`, `repository`, `event`, `service`,
 > root `domain`) have distinct names, so a handler/dto package imports them plain, no alias
 > needed. Only integration packages (`integration/<sys>`, `package <sys>`) can still collide with a
-> handler name; alias those (e.g. `dm<sys>`) where the clash is real. (This repo's actual
-> aliases: `repo-instance.md`.)
+> handler name; alias those (e.g. `dm<sys>`) where the clash is real.
 
 ```go
 package <resource>

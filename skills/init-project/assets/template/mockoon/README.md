@@ -17,6 +17,6 @@ container start. neo replaces it when the first integration lands:
    `placeholder.json` once a real stub occupies `8500`.
 3. Point the adapter's `base_url` in `config/config.yaml` at it (e.g. `http://mockoon:8500`).
 
-See `.kiro/steering/e2e.md` for the stub conventions: one route per `method + path`,
-response rules, the `rootChildren` discipline (a route missing from it won't be served), and
-Mockoon templating (`{{faker …}}`, `{{body …}}`, `{{queryParam …}}`).
+The general stub conventions are in `.kiro/steering/e2e.md`. For Mockoon: one route per `method + path`,
+every route `uuid` also in the file's `rootChildren` (a route missing from it is not served), and
+templating with `{{faker …}}`, `{{body …}}`, `{{queryParam …}}`.

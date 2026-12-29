@@ -55,5 +55,5 @@ when you open those files.
 - [ ] While you work, test only the packages you changed, once. At the end, run the set in `structure.md` § *Before you call it done* once, including `make test`.
 - [ ] Risky change (money movement, migrations, authentication, a contract between services) → `make compose-up`, then only the e2e specs that cover it (`e2e.md`).
 
-## 11. API collection (`bruno.md`): optional
-- [ ] Add or update the request under `bruno/<resource>/` with the `bruno` skill (contract in `docs:`).
+## 11. API collection (`bruno.md`)
+- [ ] A new or changed endpoint, or a changed error of one → add or update its request under `bruno/<resource>/` with the `bruno` skill (contract in `docs:`).
