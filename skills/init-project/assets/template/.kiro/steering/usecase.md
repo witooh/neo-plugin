@@ -18,7 +18,7 @@ internal/core/usecase/<context>/<operation>/  # <operation> = snake_case of the 
 ```
 
 - Folder name = `snake_case(<Op>)`. The package clause is the folder name verbatim
-  (underscores are fine: the lint set enables no naming rule).
+  (underscores are fine: lint does not check package names).
 - The interface is `<Op>Usecase`; the method is always `Exec`.
 - Shared helpers used by several operations of one domain go in `<context>/shared/`.
 
@@ -75,13 +75,13 @@ type Params struct { Adapter <X>Reader }
 package <operation>
 
 func (u *usecase) Exec(ctx context.Context, rawId string /* ... */) (/* ... */ error) {
-	l := logger.Context(ctx) // correlationId + requestId from ctx (structure.md)
+	l := logger.Context(ctx)
 
 	l.Debug("<context>.<operation>.started", logger.String("id", rawId))
 
 	id, err := shared.ParseId(rawId)
 	if err != nil {
-		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryValidation))
+		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryValidation))
 		return err
 	}
 	acc, err := u.Repo.GetById(ctx, id)
@@ -89,8 +89,13 @@ func (u *usecase) Exec(ctx context.Context, rawId string /* ... */) (/* ... */ e
 		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryDatabase))
 		return err
 	}
+	if acc == nil {
+		err := domain.New<Aggregate>NotFoundError()
+		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryResource))
+		return err
+	}
 	if err := acc.SomeCommand(/* ... */); err != nil {
-		l.Error("<context>.<operation>.failed", logger.Err(err, logger.CategoryBusiness))
+		l.Warn("<context>.<operation>.failed", logger.Err(err, logger.CategoryBusiness))
 		return err
 	}
 	if err := u.Repo.Save(ctx, acc); err != nil {
@@ -112,7 +117,8 @@ Rules:
 - **Private helpers** for this operation live here too.
 - **Logging happens at the usecase boundary**, not in `domain`. Use `logger.Context(ctx)`,
   dot-separated event names, and `logger.Err(err, category)`: levels and the category
-  list live in `structure.md` § *Logging and errors*. Do not log HTTP method/path/body
+  list live in `structure.md` § *Logging and errors*. A failure the caller caused (a 4xx) is `Warn`, any
+  other failure is `Error`. Do not log HTTP method/path/body
   here (`LoggingMiddleware` does). `Fatal` / `Panic` are forbidden in `Exec`.
 - **The usecase picks the error code.** Map integration-port sentinels / typed errors with
   `errors.Is` / `errors.As` to domain constructors (`errors.md`). Pass an already-coded error

@@ -10,7 +10,9 @@ Two directions, plus a shared contract:
 - **Inbound**: `internal/delivery/consumer`: receive events, route them to usecases.
 - **Outbound**: `internal/adapters/eventbus`: publish domain events (implements the
   `event.EventPublisher` port in `internal/core/domain/event`).
-- **Infra**: `internal/adapters/eventbus/kafka`: shared client glue (producer/consumer).
+- **Infra**: `internal/adapters/eventbus/kafka`: shared client glue (producer/consumer), over the generic
+  client in `pkg/lib/kafka`. The processor takes `kafka.KafkaMessage` from `pkg/lib/kafka`, because delivery
+  may not import an adapter.
 - **Contract**: `pkg/messaging`: the wire contract both directions share, `eventid`
   (routing ids), `models` (Avro transport models), `schema` (`.avsc`). It lives in `pkg/`
   so inbound (delivery) and outbound (adapter) both import it without crossing layers.
@@ -55,14 +57,7 @@ func (p *processor) Process(ctx context.Context, msg *kafka.KafkaMessage[models.
 	l := logger.Context(ctx)
 	switch eventid.ProcessingTopic(msg.Data.EventID) {
 	case eventid.ProcessingTopic_<Case>:
-		if err := p.handle<Case>(ctx, msg.Data.Data); err != nil {
-			l.Error("kafka.event.process.failed",
-				logger.Err(err, logger.CategoryMessage),
-				logger.String("eventId", msg.Data.EventID),
-			)
-			return err
-		}
-		return nil
+		return p.handle<Case>(ctx, msg.Data.Data)
 	default:
 		l.Debug("kafka.event.ignored", logger.String("eventId", msg.Data.EventID))
 		return nil
@@ -72,11 +67,18 @@ func (p *processor) Process(ctx context.Context, msg *kafka.KafkaMessage[models.
 func (p *processor) handle<Case>(ctx context.Context, data []byte) error {
 	var dto <Case>Data
 	if err := json.Unmarshal(data, &dto); err != nil {
-		return err
+		invalid := domain.NewInvalidFieldFormatError("data", err.Error())
+		logger.Context(ctx).Warn("kafka.event.process.failed", logger.Err(invalid, logger.CategoryMessage))
+		return invalid
 	}
 	return p.<Thing>s.Exec(ctx, /* ... */)
 }
 ```
+
+The usecase logs its own failure (`usecase.md`), so the processor logs only what it rejects itself.
+
+Write one `case` for every id in the `eventid` enum: `exhaustive` reports a missing one even when there is a
+`default`. The `default` is for an id that the enum does not know.
 
 > When a usecase method that the processor calls is renamed, the **processor's own port
 > method and the call site must change in the same commit**: the structural match
@@ -114,7 +116,8 @@ an API.
   - `Process` returned `nil`: commit. Return `nil` for an event this service does not handle, too.
   - The error may pass (database down, upstream timeout): wait, then process the same event again.
   - The error cannot pass (a bad payload), or the retries ran out: store the event and the reason in a
-    dead letter, then commit.
+    dead letter, then commit. `Consume` in `pkg/lib/kafka` closes its channel when `Unmarshal` fails, so let
+    `models.<Event>` keep a payload it cannot decode, and reject it in `Process`.
   - The dead letter cannot be stored: do not commit. Try again, or stop the process with an error, so
     that it restarts and reads again from the last committed offset.
   - The service is shutting down: leave the unfinished event uncommitted.

@@ -4,8 +4,8 @@ inclusion: always
 
 # Project Structure: Hexagonal / DDD Go Service
 
-The map every change starts from: where code goes, which rules hold, and how to finish. The layer
-guides carry the code skeletons, and `INDEX.md` says which guide covers which path.
+Where code goes, which rules hold, and how to finish. The layer guides (`INDEX.md`) carry the code
+skeletons.
 
 ## Working principles
 
@@ -33,21 +33,21 @@ The guides use a neutral `Order` domain and these placeholders. The real names o
 
 ## Layers
 
-| Layer | Path | Does | May import |
+| Layer | Path | Does | May import (this repo, common-lib) |
 |---|---|---|---|
 | Domain | `internal/core/domain/**` | business rules, aggregates, coded errors, driven ports | common-lib `stderr` only |
-| Usecase | `internal/core/usecase/**` | one operation: its flow and its transaction | domain, common-lib `stderr` and `logger` |
-| Delivery | `internal/delivery/**` | HTTP and Kafka input, turned into usecase calls | usecase, domain |
-| Adapters | `internal/adapters/**` | implement a driven port against a real system | domain |
+| Usecase | `internal/core/usecase/**` | one operation: its flow | domain, helpers such as `pkg/clock`, common-lib `stderr` and `logger` |
+| Delivery | `internal/delivery/**` | HTTP and Kafka input, turned into usecase calls | usecase, domain, `pkg`, common-lib |
+| Adapters | `internal/adapters/**` | implement a driven port against a real system, with its transaction | domain, `pkg`, common-lib |
 | Composition root | `cmd/api/**` | build and wire everything | everything |
-| Config | `config/**` | typed config, read once at startup | an adapter's `Config` type |
-| Shared libraries | `pkg/**` | technical helpers with no business meaning | nothing internal |
+| Config | `config/**` | typed config, read once at startup | an adapter's `Config` type, common-lib |
+| Shared libraries | `pkg/**` | technical helpers with no business meaning | `pkg`, common-lib |
 
 A new service does not show these placements yet:
 
 - `core/domain` is split by technical layer, not by context: `entity/`, `service/`, `repository/`,
   `event/`, and `enums.go` + `errors.go` at its root. Imports inside it go one way: root ← `entity` ←
-  {`repository`, `event`, `service`}.
+  {`repository`, `event`} ← `service`.
 - Driven ports sit together in `domain/repository` (persistence, cache, number generators) and
   `domain/event` (event bus), one interface per file. The exception is an external system: its port
   is `domain/integration/<sys>/gateway.go`.
@@ -55,7 +55,7 @@ A new service does not show these placements yet:
 - Kafka wire contracts (event ids, Avro models, schemas) live in `pkg/messaging`, because delivery and
   adapters both need them and may not import each other.
 - Generated code is `adapters/repository/postgres/sqlc/`, `internal/mocks/` and `pkg/mocks/`.
-- Update this file before you add a package under `internal/` or move a layer.
+- Update `repo-instance.md` before you add a context under `internal/` or move a layer.
 - Never commit `vendor/` or secrets (`.env*`, keys, `credentials*`).
 
 ## The dependency rule and the other invariants
@@ -80,8 +80,9 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
   test can fix the time, the ids and the input.
 - **`pkg` imports nothing from `internal` or `config`.**
 - **`logger.Fatal` and `logger.Panic` stay in `cmd`.**
-- **Errors are handled:** no ignored error, not even with `_ =`, and `errors.Is` / `errors.As` instead of
-  `==` or a type assertion.
+- **Errors are handled:** none is ignored, with or without `_ =`, except from Close, Flush, print,
+  `os.Remove`, `os.Setenv`, an in-memory write and the calls `.golangci.yaml` lists. Use `errors.Is` /
+  `errors.As`, not `==` or a type assertion.
 - **A `//nolint` names its linter and says why:** `//nolint:errcheck // <reason>`. One that hides nothing
   fails too, and so does `//lint:ignore`, `//exhaustive:ignore` or a `//nolint` of `nolintlint`.
 - **Tests stay switched on:** no `t.Skip` unless the test needs Docker, no assertion that is always true, no
@@ -91,8 +92,8 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
 
 - **A usecase never imports another usecase, an adapter another adapter, or a handler another
   handler.** Declare a narrow port in `domain/repository` or `domain/event` for what you need, let an
-  adapter satisfy it, and wire it in `cmd/api`. Only `delivery/http/router` imports the handlers, and
-  only `cmd/api` imports concrete adapters.
+  adapter satisfy it, and wire it in `cmd/api`. Only `delivery/http/router` and `cmd/api` import the
+  handlers, and only `cmd/api` imports concrete adapters.
 - **One operation is one usecase package and one handler file.** New behaviour is a new package, not
   another method on a shared service.
 - **Aggregates have private fields, getters and intent-named commands, never setters.** They hold
@@ -106,7 +107,7 @@ Moving a file changes no line, so lint the whole repo after a move (`tooling.md`
   false alarm that you can explain, on the one line it is about, never on a function or a file. Do not
   loosen `.golangci.yaml`, a script or an assertion. If the rule or the test looks wrong, stop and ask.
 - **Comments go on function and type headers, never inside a function body.** Rename or extract instead.
-  Only a `//nolint` with its reason may stand on a line of code.
+  Only a `//nolint` with its reason may stand on a line of code. Do not copy a sample's comments.
 - **A refactor that keeps behaviour is proven by the existing tests**, unchanged and green.
 
 ### Ambient capabilities
@@ -120,8 +121,8 @@ wired in `cmd/api` and a stub in its `*test` package. The usecase holds the inje
 
 If no guide shows the layout or the case in front of you, or you would have to bend a rule, stop before
 you write code. Show the user the case and ask how to handle it. If nobody can answer, report it as
-blocked. Then add the decision to the guide that owns the layer as part of the same work, because a
-pattern that lives only in code gets copied without its reason.
+blocked. Then add the decision to `repo-instance.md` as part of the same work, because a pattern that
+lives only in code gets copied without its reason.
 
 ## Logging and errors
 
@@ -131,12 +132,12 @@ Error codes, their HTTP status and who raises them are in `errors.md`. Logging u
   `logger.Info` is for process events in `cmd/api`.
 - Messages are event names: `<context>.<operation>.started|succeeded|failed`.
 - Levels: `debug` for steps, `info` for a business event that succeeded, `warn` when something odd
-  happened but the operation completed, `error` when it failed (not for a 4xx the caller caused).
-  `Fatal` and `Panic` are for startup only.
+  happened but the operation completed, or the caller caused the failure (a 4xx), `error` for any other
+  failure. `Fatal` and `Panic` are for startup only.
 - Pair a failure with `logger.Err(err, logger.Category…)`: `Database`, `Cache`, `Message`, `Validation`,
   `Data`, `Network`, `Configuration`, `Authentication`, `Authorization`, `Resource`, `Business`, `External`,
   `Rate` or `Timeout`. Without one the log says `UNKNOWN`. A coded error shows its code in the message, not
-  in a field of its own. Add `logger.DBFields`, `CacheFields` or `KafkaFields` on those calls.
+  in a field of its own. Add `logger.DBFields`, `CacheFields` or `KafkaFields` when you have their values.
 - `LoggingMiddleware` logs HTTP requests, so a handler does not: a failed one at `error` with its codes, a
   successful one at `debug`, which the default level `info` hides. The library does not redact or truncate;
   Fluentbit does.

@@ -24,7 +24,7 @@ repo, not from inside it. In a session opened here, work from the steering.
 ## Commands
 
 ```bash
-go run ./cmd/api                # serves :8080; Postgres and Redis are best-effort
+go run ./cmd/api                # serves :8080; Postgres is best-effort
 POSTGRES_HOST=localhost go run ./cmd/api    # when it needs the database: config.yaml holds docker hostnames
 make run-api                    # serves :8080, with logs through jq
 curl localhost:8080/health      # {"status":"ok"}

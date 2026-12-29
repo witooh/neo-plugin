@@ -36,6 +36,8 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 
 - `depguard` and `forbidigo` in `.golangci.yaml` are the machine form of the rules in `structure.md`.
   Change both files together when you add a layer or allow an exception.
+- A `deny` path that names no package checks nothing, and lint stays green. When the config lives elsewhere
+  (`cmd/<binary>/config`), deny each of those packages in the rules `core` and `pkg` instead of `config`.
 - The clock, uuid, `rand` and environment rules of `forbidigo` apply to `internal/core/**` only. Its
   `Fatal` / `Panic` rule applies everywhere outside `cmd/`. Test files are free of both, and may drop an
   error with `_`.
@@ -44,8 +46,8 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
   `scripts/lint.sh` itself fails on the ignore comments that `nolintlint` cannot report. Neither can judge a
   reason, so a review reads each one: `git grep -n nolint -- '*.go'`.
 - The message of a rule says what to do instead, because the next reader is often an agent that acts on it.
-- The linter set is small on purpose: each one checks a rule of these guides or finds a bug, and none
-  checks style or package names, so snake_case usecase packages pass. Before you add one, count what it
+- The linter set is small on purpose: each one checks a rule of these guides or finds a bug. The
+  only naming check is `errname` (`ErrX` for a sentinel, `XError` for a type), so snake_case usecase packages pass. Before you add one, count what it
   reports on the whole repo. Do not add a linter that floods the existing code.
 - After you change a rule, write code that breaks it and check that the linter reports it.
 - The pinned golangci-lint must support the Go version in `go.mod`. v2.16.0 needs Go 1.26.0 or newer.
@@ -53,13 +55,12 @@ repo with `scripts/lint.sh --new-from-merge-base=`.
 ## Mocks
 
 `.mockery.yaml` starts with `pkg` only. Add an entry when the first interface of a layer appears, so the
-mock tree mirrors the source tree, then run `make mock-gen`:
+mock tree mirrors the source tree, then run `make mock-gen`. After the first
+run, `go mod tidy` adds the module that the mocks need (`stretchr/objx`), or the build fails:
 
 ```yaml
   {{MODULE_PATH}}/internal/core/domain:
     config: { all: true, dir: 'internal/mocks/domain{{ trimPrefix "internal/core/domain" .InterfaceDirRelative }}' }
-  {{MODULE_PATH}}/internal/adapters/gateway:
-    config: { all: true, dir: 'internal/mocks/gateway/{{.SrcPackageName}}' }
   {{MODULE_PATH}}/internal/adapters/eventbus:
     config: { all: true, dir: 'internal/mocks{{ trimPrefix "internal/adapters" .InterfaceDirRelative }}' }
 ```

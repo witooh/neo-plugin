@@ -14,7 +14,8 @@ internal/delivery/http/
     handler/<resource>/
         handler.go        # Handler struct + New() ONLY: no methods
         <operation>.go    # ONE file per operation: the gin method only (DTOs + mappers live in dto/)
-        shared/error.go   # cross-handler edge helpers (validation-error translation)
+    handler/shared/
+        error.go          # cross-handler edge helpers (validation-error translation)
     dto/
         <resource>.go     # request + response DTOs (resource-prefixed) + their mappers (To*/New<Resource>Response)
         shared.go         # response-mapper helpers (e.g. decimalToFloat)
@@ -70,8 +71,8 @@ shapes the response via `dto.New<Resource>Response`.
 ```go
 package <resource>
 
-// <Op> reads the path/query, binds the request DTO, delegates to the usecase (passing c as
-// ctx), pushes any typed error for the middleware to map to a status, then wraps the success
+// <Op> reads the path/query, binds the request DTO, delegates to the usecase with the
+// request context, pushes any typed error for the middleware to map to a status, then wraps the success
 // payload in the standard envelope.
 func (h *Handler) <Op>(c *gin.Context) {
 	id := c.Param("id")
@@ -80,7 +81,12 @@ func (h *Handler) <Op>(c *gin.Context) {
 		c.Error(shared.HandleValidationError(err))
 		return
 	}
-	result, err := h.<Op>UC.Exec(c, id, req.ToDomain())
+	input, err := req.ToDomain()
+	if err != nil {
+		c.Error(err)
+		return
+	}
+	result, err := h.<Op>UC.Exec(c.Request.Context(), id, input)
 	if err != nil {
 		c.Error(err)
 		return
@@ -91,6 +97,9 @@ func (h *Handler) <Op>(c *gin.Context) {
 	})
 }
 ```
+
+Never pass `c` as the ctx: a context derived from it, such as the one `http.Client.Timeout` makes, loses the
+correlation id.
 
 ## `dto/`: request + response DTOs (centralised, resource-prefixed)
 
@@ -118,7 +127,11 @@ type <Resource><Op>Request struct {
 
 // AmountDecimal parses the request string into the domain value (convert at the edge).
 func (r <Resource><Op>Request) AmountDecimal() (decimal.Decimal, error) {
-	return decimal.NewFromString(r.Amount)
+	amount, err := decimal.NewFromString(r.Amount)
+	if err != nil {
+		return decimal.Zero, domain.NewInvalidFieldFormatError("amount", err.Error())
+	}
+	return amount, nil
 }
 
 type <Resource>Response struct {
@@ -200,7 +213,7 @@ Handlers call `c.Error(err)` and return; bind failures go through
 error body. `LoggingMiddleware` logs the HTTP request.
 
 An inbound partner contract that mandates its own error body is an explicit exception:
-document that contract here and render it directly, without changing the standard body on
+document that contract in `repo-instance.md` and render it directly, without changing the standard body on
 other endpoints.
 
 If a handler must log a business event (rare: prefer the usecase), use

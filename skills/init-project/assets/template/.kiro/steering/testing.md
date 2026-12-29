@@ -29,21 +29,21 @@ upstreams.
   - **Capture a complex emitted request** with `.Run(func(_ context.Context, req T){ captured = req })`
     then assert fields of `captured`.
   - **Ambient capabilities are the exception**: `clock` / `idgen` use their hand-written test
-    stubs (`clocktest.NewStub`, `idgentest.NewStub`), never a generated mock (see `app.md`).
+    stubs (`clocktest.NewStub`, `idgentest.NewStub`), never a generated mock (see `structure.md`).
   - A no-op path that takes `nil` for a port passes `nil`, not a mock.
 - **Construct the unit under test through its real constructor** where it returns an interface (`<operation>.New(<operation>.Params{Repo: mockRepo})`); use a struct literal (`&usecase{...}`) only inside the package's own tests.
 - **Domain aggregates in tests**: build via `New<Aggregate>` / `Restore<Aggregate>`, assert via getters, **always call the getter** (`a.Status()`, not `a.Status`; the latter compiles as a method value and the assertion fails at runtime).
 
 ```go
 func TestExec(t *testing.T) {
-	cases := []struct{ name string; in Input; wantErr error }{ /* ... */ }
+	cases := []struct{ name string; in Input; wantCode stderr.Code }{ /* ... */ }
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := mockPKG.NewMockRepo(t)
 			repo.EXPECT().Method(mock.Anything, mock.Anything).Return(/* ... */, nil)
 			uc := <operation>.New(<operation>.Params{Repo: repo})
 			_, err := uc.Exec(context.Background(), tc.in)
-			require.ErrorIs(t, err, tc.wantErr)
+			require.True(t, stderr.HasCode(err, tc.wantCode))
 		})
 	}
 }

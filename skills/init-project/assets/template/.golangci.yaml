@@ -178,7 +178,7 @@ linters:
               desc: "pkg takes its own Config type: it must not import the service config"
   exclusions:
     presets:
-      - std-error-handling # an unchecked Close, Flush or print
+      - std-error-handling # an unchecked Close, Flush, print, os.Remove(All) or os.(Un)Setenv, with or without `_ =`
     rules:
       # A test asserts on nil, builds requests without a context and pins a fixed clock.
       - path: '_test\.go'
@@ -194,7 +194,7 @@ linters:
         source: '\b_ :?= '
         linters:
           - errcheck
-      # The reason of an allowed skip: the test needs Docker or another real system.
+      # The reason of an allowed skip: the test needs Docker. This matches words, so a review judges the reason.
       - source: '(?i)skipf?\(.*(short mode|integration|needs|requires?)\b'
         text: 'a skipped test proves nothing'
         linters:

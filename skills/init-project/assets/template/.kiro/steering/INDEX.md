@@ -9,6 +9,16 @@ the guide whose pattern matches its path. `manual` guides are for when you need 
 
 This is the only list of the guides. When you add or change one, keep its row equal to its frontmatter.
 
+## When two guides disagree
+
+1. A fact about this service, or a place where it differs from the generic guides, follows `repo-*.md`. That
+   holds for errors too, when the file names the rule it replaces.
+2. Any other question about errors follows `errors.md`.
+3. Anything else is a mistake in the guides. Ask which rule holds, write the answer in `repo-instance.md`, and
+   report the wrong guide, so that the template gets fixed.
+
+## The guides
+
 | Guide | `inclusion` | `fileMatchPattern` | Covers |
 |---|---|---|---|
 | `INDEX.md` | `always` | | this list |

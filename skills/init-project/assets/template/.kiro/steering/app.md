@@ -28,7 +28,7 @@ config/                package config: runtime configuration (imported by cmd/ap
 The wiring imports the **centralized domain ports** (the parameter types of
 `buildHandlers`): the `repository` package's port(s): repositories plus any `NumberGenerator` /
 `Cache`: the `event` package's `EventPublisher`, and the `integration/<sys>` gateway ports, plus the concrete
-adapter types it constructs (e.g. `eventbus.ProducerAdapter`, `cache.Cache`).
+adapter types it constructs (e.g. `eventbus.ProducerAdapter`).
 
 The concrete repository / gateway ports for this service are in `repo-instance.md`.
 
@@ -71,8 +71,10 @@ func main() {
 
 Infra handles (DB, cache) are opened in `app.go`'s `Run`; the gateway / producer /
 number-generator adapters are constructed in `adapters.go`. Each `New...` returns a
-**port interface** owned by its domain context (see `integration.md` / `repository.md`), the
-only place concrete adapter types are named.
+**port interface** owned by its domain context (see `integration.md` / `repository.md`), except the
+event producer (`messaging.md`) and a repository that satisfies two ports (`repository.md`), which return their
+concrete type. This is the only place concrete
+adapter types are named.
 
 ```go
 db := openDB(cfg.PostgresConfig)
@@ -104,7 +106,12 @@ func buildHandlers(<aggregate>Repo repository.<Aggregate>Repository, <upstream>A
 func runHTTPServer(ctx context.Context, svcCfg config.ServiceConfig, h *router.Handlers, catalog *stderr.Catalog) error { // catalog from loadErrorCatalog in Run
 	engine := router.New(*h, catalog) // gin + middleware + /health + groups (delivery)
 	srv := &http.Server{Addr: addr, Handler: engine.Handler()}
-	go func() { <-ctx.Done(); srv.Shutdown(shutdownCtx) }() // graceful shutdown on ctx cancel
+	go func() {
+		<-ctx.Done()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			logger.Error("server.shutdown.failed", logger.Err(err, logger.CategoryNetwork))
+		}
+	}()
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
