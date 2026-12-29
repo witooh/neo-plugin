@@ -1,8 +1,8 @@
 # E2E: neo-service
 
 Black-box HTTP tests against the **built image**, run by Jest with Playwright's `request` API as
-the client. This file is the **repo instance** `.kiro/steering/e2e.md` points to: the generic
-pattern is in that guide, the concrete values are here.
+the client. The generic pattern is in `.kiro/steering/e2e.md`, and the stubs are in `mockoon/README.md`; the
+concrete values of this suite are here.
 
 ## Layout
 

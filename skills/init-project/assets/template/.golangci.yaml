@@ -67,7 +67,7 @@ linters:
       forbid:
         - pattern: '^time\.(Now|Since|Until)$'
           msg: 'deterministic-by-injection: a domain service takes now time.Time; a usecase injects clock.Clock, never read the clock in core (structure.md "Ambient capabilities")'
-        - pattern: '^uuid\.New(String|UUID|V6|V7|Random)?$'
+        - pattern: '^uuid\.New(String|UUID|V6|V7|V7FromReader|Random|RandomFromReader|DCEPerson|DCEGroup|DCESecurity)?$'
           msg: 'deterministic-by-injection: inject idgen.Generator: never create a random or time-based uuid in core (structure.md "Ambient capabilities")'
         - pattern: '^rand\.'
           pkg: '^(crypto/rand|math/rand(/v2)?)$'

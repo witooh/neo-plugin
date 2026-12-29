@@ -35,7 +35,7 @@ vendor:
 	@go mod vendor
 
 run-api:
-	@go run ./cmd/api | (trap '' SIGINT; jq); exit 0
+	@go run ./cmd/api | (trap '' SIGINT; jq -Rr 'fromjson? // .'); exit 0
 
 dev: run-api
 
@@ -46,11 +46,11 @@ dev: run-api
 gen: db-gen mock-gen
 
 db-gen:
-	@find . -type d -name "sqlc" -not -path "./tools/*" -exec rm -rf {} +
+	@find . -type d -name "sqlc" -not -path "./tools/*" -not -path "./.claude/*" -exec rm -rf {} +
 	@go tool -modfile=tools/sqlc/go.mod sqlc generate
 
 mock-gen:
-	@find . -type d -name '*mocks' -exec rm -rf {} +
+	@find . -type d -name '*mocks' -not -path './.claude/*' -exec rm -rf {} +
 	@go tool -modfile=tools/mockery/go.mod mockery
 
 ## ============================================================================
@@ -68,9 +68,9 @@ test-cover:
 	@go test -short -coverpkg=./... ./... -coverprofile=cover.profile
 	@./scripts/check-coverage.sh cover.profile "$(COVERAGE_THRESHOLD)"
 
-# Requires the service to be running (make compose-up) and migrations applied
-# (make migration-up). Global setup cleans + seeds the DB on its own.
-# Auto-installs tests/e2e/node_modules on first run.
+# Starts the stack (make compose-up, which also migrates) only when nothing answers on :8080/health, and
+# never rebuilds a running one. Global setup waits for /health and seeds nothing yet.
+# Installs tests/e2e/node_modules.
 test-e2e:
 	@if ! curl -sf http://localhost:8080/health > /dev/null 2>&1; then \
 		echo "⏳ Service not running: starting compose..."; \
@@ -100,7 +100,7 @@ test-e2e-debug: ## Run E2E tests in debug mode
 test-unit-e2e: test test-e2e
 
 ## ============================================================================
-## Database: migrations & seed
+## Database: migrations
 ## ============================================================================
 
 # Usage: make create-migration NAME=example

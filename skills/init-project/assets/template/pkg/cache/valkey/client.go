@@ -10,17 +10,16 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Tight per-operation deadlines keep a slow Valkey from dominating the
-// 100ms total request budget (overview.md §4 NFR table). Values target
-// in-datacenter Valkey; a real outage hits these limits and the caller
-// surfaces a 503 fast instead of timing out the consumer.
+// Tight per-operation deadlines keep a slow Valkey from holding up a request.
+// The values fit a Valkey in the same data center.
 const (
 	dialTimeout  = 200 * time.Millisecond
 	readTimeout  = 50 * time.Millisecond
 	writeTimeout = 50 * time.Millisecond
 )
 
-// Client is the read/write contract used by cache adapters.
+// Client is a key-value client with a key prefix, for an adapter that needs its
+// own namespace. The Cache adapter does not use it.
 type Client interface {
 	Get(ctx context.Context, key string) ([]byte, error)
 	Set(ctx context.Context, key string, value []byte, ttl time.Duration) error

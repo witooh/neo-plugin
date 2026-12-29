@@ -12,7 +12,7 @@ deterministic string substitution; generic steering placeholders ({{MODULE_PATH}
 
 Usage:
     scaffold.py --target-dir DIR --module-path PATH --service-name NAME --service-id ID
-                --error-prefix PFX [--force] [--no-build] [--no-git] [--no-tidy]
+                --error-prefix PFX [--schema SCHEMA] [--force] [--no-build] [--no-git] [--no-tidy]
 """
 from __future__ import annotations
 

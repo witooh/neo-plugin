@@ -49,6 +49,7 @@ __pycache__/
 
 config.yaml
 !config/config.yaml
+!cmd/*/config/config.yaml
 
 logs/
 doc/

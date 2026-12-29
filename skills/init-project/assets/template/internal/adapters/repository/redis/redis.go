@@ -3,20 +3,18 @@ package redis
 import (
 	"context"
 	"crypto/tls"
-	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/redis/go-redis/v9/maintnotifications"
 )
 
 type Config struct {
-	Host      string        `mapstructure:"host"`
-	Port      string        `mapstructure:"port"`
-	Username  string        `mapstructure:"username"`
-	Password  string        `mapstructure:"password"`
-	Database  int           `mapstructure:"database"`
-	UseTls    bool          `mapstructure:"use_tls"`
-	CSDataTTL time.Duration `mapstructure:"cs_data_ttl"` // default 30s
+	Host     string `mapstructure:"host"`
+	Port     string `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	Database int    `mapstructure:"database"`
+	UseTls   bool   `mapstructure:"use_tls"`
 }
 
 func NewClient(ctx context.Context, config *Config) (*redis.Client, error) {

@@ -10,8 +10,8 @@ import (
 // Stub is a Generator that returns caller-supplied ids in order, cycling back to
 // the start when exhausted (and a constant "stub-id" when none were supplied).
 // This makes the request / idempotency ids emitted by the code under test
-// assertable. Safe for concurrent use: the document background task generates
-// its id on a separate goroutine.
+// assertable. Safe for concurrent use, for code that creates ids in more than
+// one goroutine.
 type Stub struct {
 	mu  sync.Mutex
 	ids []string

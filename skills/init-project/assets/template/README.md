@@ -98,12 +98,12 @@ skill, run `/neo <card>` from the workspace folder that holds this repo, not fro
 
 ## Error codes (Appendix-E)
 
-Every HTTP error answers the common-lib body `{ "responseCode", "errorCode", "errorMessage" }`
-(common-lib v2.3.0 error code standard). Callers branch on `responseCode` and log `errorCode`.
+Every error passed to `c.Error` answers the common-lib body `{ "responseCode", "errorCode", "errorMessage" }`
+(common-lib v2.3.0 error code standard). Callers branch on `responseCode` for the class and on `errorCode` for the condition.
 `errorMessage` is for logs and support, not for customers. Prefix: **`NZQ`**. The catalog is
 `internal/core/domain/errorcatalog/errors.json`, loaded at startup (an invalid catalog stops the
 service). Startup checks every `domain.ErrorRefs()` entry. The HTTP status follows the response
-code; the single error contract is `.kiro/steering/errors.md` (payment-gateway standard).
+code; the single error contract is `.kiro/steering/errors.md`.
 
 | Error Code | Response Code | HTTP Status | Message | Condition | Raised By |
 |---|---|---|---|---|---|
@@ -114,7 +114,7 @@ code; the single error contract is `.kiro/steering/errors.md` (payment-gateway s
 
 ## Configuration
 
-A single committed `config/config.yaml` holds local/compose defaults. Every value can be
+A single committed `config/config.yaml` holds local/compose defaults. Every key in it can be
 overridden by an environment variable named after its dotted path in upper snake case
 (`.` → `_`): e.g. `postgres.host` → `POSTGRES_HOST`. SIT/production inject the full config as
 environment variables from the secret manager, so no per-environment YAML file is needed.
